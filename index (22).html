@@ -1,0 +1,2374 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>项目管理门户 · 领导视图 | NP 项目管理部</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Sans+SC:wght@300;400;500;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+  :root{
+    --bg:#F5F7FA; --card:#FFFFFF; --ink:#1F2329; --ink2:#4E5969; --muted:#86909C; --faint:#A6ADB6;
+    --line:#E5E6EB; --line2:#F2F3F5;
+    --blue:#3370FF; --blue-d:#1664FF; --blue-h:#245BDB; --blue-soft:#E8F3FF;
+    --green:#00B42A; --green-soft:#E8FFEA;
+    --orange:#FF7D00; --orange-soft:#FFF7E8;
+    --red:#F53F3F; --red-soft:#FFECE8;
+    --purple:#7B61FF; --purple-soft:#F0EAFF;
+    --shadow:0 2px 8px rgba(31,35,41,.05);
+    --shadow-h:0 8px 24px rgba(31,35,41,.1);
+    --sans:'Noto Sans SC',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+    --mono:'JetBrains Mono',Consolas,monospace;
+    --ease:cubic-bezier(.2,.7,.3,1);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0}
+  body{font-family:var(--sans);font-size:13px;line-height:1.6;color:var(--ink);background:var(--bg);-webkit-font-smoothing:antialiased}
+  body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;
+    background:radial-gradient(900px 520px at 12% -8%, #EDF4FF 0%, rgba(237,244,255,0) 62%),
+               radial-gradient(760px 460px at 88% -6%, #F1EEFF 0%, rgba(241,238,255,0) 58%);}
+  button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+  a{color:var(--blue);text-decoration:none}
+  ::selection{background:rgba(51,112,255,.16)}
+  :focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+  svg{flex:0 0 auto}
+
+  /* 骨架 */
+  .shell{position:relative;z-index:1;display:flex;min-height:100vh;align-items:stretch}
+  .side{width:208px;flex:0 0 208px;background:#fff;border-right:1px solid #EEF0F3;display:flex;flex-direction:column;
+    position:sticky;top:0;height:100vh;z-index:30;transition:width .2s var(--ease),flex-basis .2s var(--ease)}
+  .side.collapsed{width:64px;flex-basis:64px}
+  .brand{display:flex;align-items:center;gap:10px;padding:16px 14px 14px}
+  .logo{width:36px;height:36px;border-radius:9px;flex:0 0 36px;color:#fff;display:grid;place-items:center;
+    font-size:14px;font-weight:700;letter-spacing:.02em;
+    background:linear-gradient(135deg,#4C8BFF 0%,#3370FF 58%,#2B5CD9 100%);box-shadow:0 4px 10px rgba(51,112,255,.28)}
+  .brand-txt strong{display:block;font-size:13.5px;font-weight:600;white-space:nowrap}
+  .brand-txt span{display:block;font-size:10.5px;color:var(--muted);margin-top:-1px;white-space:nowrap}
+  .side.collapsed .brand{justify-content:center;padding:16px 0 14px}
+  .side.collapsed .brand-txt{display:none}
+  .nav{flex:1;overflow-y:auto;padding:4px 10px 10px;scrollbar-width:thin}
+  .nav-group{margin-bottom:6px}
+  .nav-label{font-size:11px;color:var(--faint);padding:12px 10px 4px;letter-spacing:.04em}
+  .side.collapsed .nav-label{height:12px;padding:8px 0 0;color:transparent;overflow:hidden}
+  .nav-item{display:flex;align-items:center;gap:10px;height:36px;padding:0 10px;border-radius:7px;font-size:13px;
+    color:var(--ink2);cursor:pointer;position:relative;white-space:nowrap;transition:background .15s,color .15s}
+  .nav-item svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .nav-item:hover{background:#F7F8FA;color:var(--ink)}
+  .nav-item.active{background:var(--blue-soft);color:var(--blue-d);font-weight:500}
+  .nav-item.active::before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:2px;background:var(--blue)}
+  .nav-item .badge{margin-left:auto;font-size:10.5px;color:var(--blue-d);background:#D6E8FF;border-radius:9px;
+    padding:0 6px;line-height:16px;min-width:18px;text-align:center}
+  .side.collapsed .nav-item{justify-content:center;padding:0}
+  .side.collapsed .nav-item .lb,.side.collapsed .nav-item .badge{display:none}
+  .side-foot{padding:8px 12px 12px;border-top:1px solid #F2F3F5}
+  .collapse-btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;height:32px;border-radius:7px;
+    font-size:12px;color:var(--muted);transition:background .15s,color .15s}
+  .collapse-btn:hover{background:#F7F8FA;color:var(--blue)}
+  .collapse-btn svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .side.collapsed .collapse-btn .lb{display:none}
+  .main{flex:1;min-width:0;display:flex;flex-direction:column}
+
+  /* 顶栏 */
+  .head{position:sticky;top:0;z-index:20;height:60px;display:flex;align-items:center;gap:10px;padding:0 24px;
+    background:rgba(255,255,255,.78);backdrop-filter:saturate(180%) blur(14px);border-bottom:1px solid #EEF0F3}
+  .head-ic{width:26px;height:26px;border-radius:7px;background:var(--blue-soft);color:var(--blue);display:grid;place-items:center}
+  .head-ic svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .head h1{margin:0;font-size:15.5px;font-weight:600}
+  .head .sub{font-size:11.5px;color:var(--faint);margin-left:2px}
+  .head-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+  .hd-date{font-size:11.5px;color:var(--muted);text-align:right;line-height:1.3}
+  .hd-time{font-size:15px;font-weight:600;letter-spacing:.04em;line-height:1.2;font-variant-numeric:tabular-nums}
+  .hd-week{font-size:11px;color:var(--faint);margin-right:4px}
+  .icon-btn{width:32px;height:32px;border-radius:8px;display:grid;place-items:center;color:#5A6472;transition:background .15s,color .15s}
+  .icon-btn:hover{background:#F2F3F5;color:var(--ink)}
+  .icon-btn svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .hd-div{width:1px;height:22px;background:#E5E6EB;margin:0 4px}
+  .user{display:flex;align-items:center;gap:8px;cursor:pointer;padding:3px 6px;border-radius:8px}
+  .user:hover{background:#F7F8FA}
+  .ava{width:30px;height:30px;border-radius:50%;background:#DCE8FF;color:#2B5CD9;display:grid;place-items:center;
+    font-size:12px;font-weight:500;flex:0 0 30px}
+  .user-txt b{display:block;font-size:12.5px;font-weight:500;line-height:1.25}
+  .user-txt small{display:block;font-size:10.5px;color:var(--faint)}
+  .content{padding:20px 24px 48px;width:100%;max-width:1560px;margin:0 auto;flex:1}
+
+  /* 欢迎区 */
+  .greet-row{display:flex;align-items:flex-start;gap:16px;margin-bottom:16px;flex-wrap:wrap}
+  .greet-row h2{margin:0 0 4px;font-size:26px;font-weight:700;letter-spacing:-.01em;line-height:1.25}
+  .greet-row p{margin:0;font-size:12.5px;color:var(--muted)}
+  .greet-row p b{color:var(--blue-d);font-weight:500}
+  .tip{display:inline-flex;align-items:center;gap:6px;margin-top:9px;height:26px;padding:0 10px;background:#fff;
+    border:1px solid var(--line);border-radius:13px;font-size:11.5px;color:var(--ink2);box-shadow:var(--shadow)}
+  .tip svg{width:13px;height:13px;stroke:var(--blue);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .greet-actions{margin-left:auto;display:flex;gap:8px;align-items:center;padding-top:6px}
+
+  .btn{height:32px;padding:0 12px;border-radius:7px;border:1px solid var(--line);background:#fff;font-size:12.5px;
+    color:var(--ink2);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;
+    transition:border-color .15s,color .15s,background .15s}
+  .btn:hover{border-color:#C9CDD4;color:var(--ink)}
+  .btn svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .btn-primary{height:32px;padding:0 14px;border-radius:7px;background:var(--blue);color:#fff;font-size:12.5px;
+    display:inline-flex;align-items:center;gap:6px;white-space:nowrap;box-shadow:0 2px 6px rgba(51,112,255,.24);
+    transition:background .15s,box-shadow .15s}
+  .btn-primary:hover{background:var(--blue-h);box-shadow:0 4px 12px rgba(51,112,255,.3)}
+  .btn-primary svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .btn-primary.sm,.btn.sm{height:28px;padding:0 10px;font-size:12px}
+
+  /* 统计卡 */
+  .stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:12px}
+  .stat{background:var(--card);border-radius:12px;padding:15px 16px;display:flex;align-items:center;gap:12px;
+    box-shadow:var(--shadow);border:1px solid #F2F3F5;transition:transform .18s var(--ease),box-shadow .18s var(--ease)}
+  .stat:hover{transform:translateY(-2px);box-shadow:var(--shadow-h)}
+  .sic{width:42px;height:42px;border-radius:11px;background:var(--blue-soft);color:var(--blue);display:grid;place-items:center;flex:0 0 42px}
+  .sic svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .stat.o .sic{background:var(--orange-soft);color:var(--orange)}
+  .stat.g .sic{background:var(--green-soft);color:var(--green)}
+  .stat.p .sic{background:var(--purple-soft);color:var(--purple)}
+  .stat-lb{font-size:12.5px;color:var(--ink2);line-height:1.3}
+  .stat-nv{font-size:26px;font-weight:700;line-height:1.15;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+  .stat.o .stat-nv{color:var(--orange)}
+  .stat.g .stat-nv{color:var(--green)}
+  .stat-cap{margin-left:auto;font-size:10.5px;color:var(--faint);text-align:right;align-self:flex-end;line-height:1.35;max-width:96px}
+
+  .grid{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px}
+  .col-7{grid-column:span 7}.col-5{grid-column:span 5}.col-12{grid-column:span 12}
+  .stack{display:flex;flex-direction:column;gap:12px;min-width:0;align-self:start}
+
+  .card{background:var(--card);border-radius:12px;padding:16px 18px;border:1px solid #F2F3F5;box-shadow:var(--shadow);
+    min-width:0;transition:transform .18s var(--ease),box-shadow .18s var(--ease)}
+  .card:hover{transform:translateY(-2px);box-shadow:var(--shadow-h)}
+  .card-h{display:flex;align-items:center;gap:8px;margin-bottom:12px;flex-wrap:wrap}
+  .card-h h3{margin:0;font-size:14px;font-weight:600;display:flex;align-items:center;gap:8px}
+  .card-h h3::before{content:"";width:3px;height:14px;border-radius:2px;background:var(--blue)}
+  .card-h .sub{font-size:11px;color:var(--faint)}
+  .card-h .r{margin-left:auto;font-size:11.5px;color:var(--faint)}
+  .card-h .r a{font-size:12px}
+
+  /* 任务 / 动态 */
+  .trow{display:flex;align-items:center;gap:10px;padding:11px 8px;border-radius:8px;transition:background .15s}
+  .trow:hover{background:#F7F9FC}
+  .trow + .trow{border-top:1px solid var(--line2)}
+  .tdot{width:6px;height:6px;border-radius:50%;flex:0 0 6px;background:var(--blue)}
+  .tdot.todo{background:#C9CDD4}.tdot.late{background:var(--orange)}.tdot.done{background:var(--green)}
+  .tmain{flex:1;min-width:0}
+  .tt{font-size:13px;line-height:1.45;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .tm{font-size:11px;color:var(--faint);margin-top:2px;display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+  .tm .sep{color:#DDE0E5}
+  .tside{display:flex;align-items:center;gap:10px;flex:0 0 auto}
+  .due{font-size:11px;color:var(--faint);min-width:50px;text-align:right;font-variant-numeric:tabular-nums}
+  .due.warn{color:var(--orange)}
+
+  .tg{display:inline-flex;align-items:center;height:20px;padding:0 7px;border-radius:4px;font-size:11px;line-height:1;white-space:nowrap}
+  .tg.blue{background:var(--blue-soft);color:var(--blue-d)}
+  .tg.green{background:var(--green-soft);color:var(--green)}
+  .tg.orange{background:var(--orange-soft);color:var(--orange)}
+  .tg.red{background:var(--red-soft);color:var(--red)}
+  .tg.purple{background:var(--purple-soft);color:var(--purple)}
+  .tg.gray{background:#F2F3F5;color:#6B7280}
+
+  .tl{position:relative;padding-left:16px}
+  .tl::before{content:"";position:absolute;left:4px;top:8px;bottom:12px;width:1px;background:#E8EBF0}
+  .tl-item{position:relative;padding-bottom:13px}
+  .tl-item:last-child{padding-bottom:0}
+  .tl-item::before{content:"";position:absolute;left:-16px;top:5px;width:7px;height:7px;border-radius:50%;background:#fff;border:2px solid var(--blue)}
+  .tl-item.hot::before{border-color:var(--orange)}
+  .tl-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .tl-top .tm2{font-size:10.5px;color:var(--faint)}
+  .tl-txt{font-size:12.5px;line-height:1.55;margin-top:2px;color:var(--ink2)}
+  .tl-txt b{color:var(--ink);font-weight:500}
+
+  .req-n{display:flex;align-items:baseline;gap:8px;margin:2px 0 6px}
+  .req-n .n{font-size:34px;font-weight:700;line-height:1;color:var(--orange);letter-spacing:-.02em}
+  .req-n .u{font-size:11.5px;color:var(--faint)}
+  .req-note{font-size:12px;color:var(--muted);margin:0 0 10px;line-height:1.6}
+  .ri{display:flex;align-items:center;gap:8px;padding:8px 0;font-size:12px;border-top:1px solid var(--line2)}
+  .ri:first-of-type{border-top:0}
+  .ri .rid{font-size:10.5px;color:var(--blue-d);background:var(--blue-soft);border-radius:3px;padding:1px 5px;flex:0 0 auto}
+  .ri .rt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .ri .rd{font-size:10.5px;color:var(--faint);flex:0 0 auto}
+
+  /* 项目行 */
+  .prow2{display:flex;align-items:center;gap:10px;padding:10px 8px;font-size:12.5px;border-radius:8px;flex-wrap:wrap;transition:background .15s}
+  .prow2:hover{background:#F7F9FC}
+  .prow2 + .prow2{border-top:1px solid var(--line2)}
+  .prow2 .l1{display:flex;align-items:center;gap:8px;flex:1 1 160px;min-width:0}
+  .prow2 .pn{font-size:13px;font-weight:600;white-space:nowrap}
+  .prow2 .mk{font-size:10.5px;color:var(--faint);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .prow2 .node{font-size:11px;color:var(--muted);flex:0 0 auto;min-width:40px}
+  .prow2 .track{flex:0 0 auto;margin-left:auto}
+  .prow2 .date{flex:0 0 auto;font-size:11px;color:var(--faint);min-width:56px;text-align:right;font-variant-numeric:tabular-nums}
+  .track{display:flex;align-items:center;gap:3px}
+  .seg{width:8px;height:6px;border-radius:1.5px;background:#E9EBF0}
+  .seg.done{background:#9DBEF5}.seg.cur{background:var(--blue)}.seg.na{background:#F2F3F5}
+  .more-btn{width:100%;height:32px;margin-top:6px;border-radius:7px;border:1px solid var(--line);background:#fff;font-size:12px;color:var(--ink2)}
+  .more-btn:hover{border-color:#C9CDD4;color:var(--blue)}
+
+  /* 页面条 */
+  .pstrip{display:flex;align-items:center;gap:10px;margin-bottom:14px;flex-wrap:wrap}
+  .pstrip::before{content:"";width:3px;height:15px;border-radius:2px;background:var(--blue);flex:0 0 3px}
+  .pstrip h2{margin:0;font-size:14.5px;font-weight:600}
+  .pstrip p{margin:0;font-size:11.5px;color:var(--faint)}
+  .pstrip .acts{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+  .pstrip .src{margin-left:auto;font-size:11px;color:var(--faint)}
+
+  /* 工具条 */
+  .toolbar{display:flex;align-items:center;gap:10px;flex-wrap:wrap;background:#fff;border:1px solid #F2F3F5;
+    border-radius:12px;padding:12px 14px;margin-bottom:12px;box-shadow:var(--shadow)}
+  .tb-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap;width:100%}
+  .tb-lab{font-size:12px;color:var(--muted);flex:0 0 auto}
+  .chips{display:flex;gap:6px;flex-wrap:wrap}
+  .chip{height:28px;padding:0 12px;border-radius:6px;background:#F2F3F5;color:var(--ink2);font-size:12px;
+    display:inline-flex;align-items:center;gap:6px;transition:background .15s,color .15s}
+  .chip:hover{background:#E9EBF0}
+  .chip.on{background:var(--blue-soft);color:var(--blue-d);font-weight:500}
+  .chip .c{font-size:10.5px;opacity:.65}
+  .search{height:32px;border:1px solid var(--line);border-radius:8px;background:#fff;padding:0 10px 0 30px;
+    font-size:12.5px;min-width:210px;color:var(--ink);font-family:var(--sans);
+    background-image:url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' viewBox='0 0 24 24' fill='none' stroke='%2386909C' stroke-width='1.8' stroke-linecap='round'%3E%3Ccircle cx='11' cy='11' r='6.5'/%3E%3Cpath d='M16 16l4 4'/%3E%3C/svg%3E");
+    background-repeat:no-repeat;background-position:9px center}
+  .search::placeholder{color:var(--faint)}
+  .search:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(51,112,255,.1)}
+  .tb-right{margin-left:auto;display:flex;align-items:center;gap:8px}
+  .seg-toggle{display:flex;background:#F2F3F5;border-radius:7px;padding:2px}
+  .seg-toggle button{height:26px;padding:0 10px;border-radius:5px;font-size:12px;color:var(--ink2);display:flex;align-items:center;gap:5px}
+  .seg-toggle button.on{background:#fff;color:var(--blue-d);box-shadow:0 1px 3px rgba(31,35,41,.1);font-weight:500}
+  .seg-toggle svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+
+  /* 表格 */
+  .tblwrap{overflow-x:auto}
+  .tbl{width:100%;border-collapse:collapse;font-size:12.5px;min-width:640px}
+  .tbl th{text-align:left;font-weight:500;font-size:11.5px;color:var(--muted);background:#F7F8FA;padding:9px 12px;white-space:nowrap}
+  .tbl th:first-child{border-radius:6px 0 0 6px}
+  .tbl th:last-child{border-radius:0 6px 6px 0}
+  .tbl td{padding:11px 12px;border-bottom:1px solid var(--line2);vertical-align:middle;color:var(--ink2)}
+  .tbl tr:hover td{background:#FAFBFD}
+  .tbl .strong{color:var(--ink);font-weight:500}
+  .tbl .mono{font-family:var(--mono);font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+  .tbl a{font-size:12.5px}
+
+  /* 项目卡片 */
+  .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(272px,1fr));gap:12px}
+  .pcard{background:#fff;border-radius:12px;border:1px solid #F2F3F5;box-shadow:var(--shadow);display:flex;
+    flex-direction:column;overflow:hidden;transition:transform .18s var(--ease),box-shadow .18s var(--ease)}
+  .pcard:hover{transform:translateY(-2px);box-shadow:var(--shadow-h)}
+  .pc-h{display:flex;align-items:center;gap:8px;padding:14px 16px 10px;min-width:0}
+  .pc-h .nm{font-size:13px;color:var(--muted);white-space:nowrap}
+  .pc-h b{font-size:14px;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pc-h .tg{margin-left:auto;flex:0 0 auto}
+  .pc-body{padding:0 16px 6px;flex:1}
+  .pc-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:7px 0;
+    border-bottom:1px dashed var(--line2);font-size:12px}
+  .pc-row:last-child{border-bottom:0}
+  .pc-row span{color:var(--muted);flex:0 0 auto}
+  .pc-row b{color:var(--ink);font-weight:500;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .pc-row b.dim{color:var(--faint);font-weight:400}
+  .pc-f{display:flex;align-items:center;gap:8px;padding:10px 16px;border-top:1px solid var(--line2);background:#FCFCFD}
+  .pc-f .who{display:flex;align-items:center;gap:6px;font-size:12px;color:var(--ink2);min-width:0}
+  .pc-f .ava{width:22px;height:22px;flex:0 0 22px;font-size:10px}
+  .pc-f .btn-primary{margin-left:auto}
+
+  /* 列表-详情 */
+  .split{display:grid;grid-template-columns:330px minmax(0,1fr);gap:12px;align-items:start}
+  .lst{background:#fff;border-radius:12px;border:1px solid #F2F3F5;box-shadow:var(--shadow);overflow:hidden;
+    display:flex;flex-direction:column;max-height:640px}
+  .lst-h{display:flex;align-items:center;gap:8px;padding:14px 16px;border-bottom:1px solid var(--line2);font-size:13px;font-weight:600}
+  .lst-h .r{margin-left:auto;font-size:11.5px;color:var(--faint);font-weight:400}
+  .lst-b{overflow-y:auto;padding:6px}
+  .li{display:flex;gap:9px;padding:10px;border-radius:8px;cursor:pointer;transition:background .15s}
+  .li:hover{background:#F7F9FC}
+  .li.on{background:var(--blue-soft)}
+  .li.on .li-t{color:var(--blue-d)}
+  .li-n{width:16px;font-size:11px;color:var(--faint);text-align:right;flex:0 0 16px;line-height:18px;font-variant-numeric:tabular-nums}
+  .li-main{flex:1;min-width:0}
+  .li-t{font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .li-m{display:flex;gap:6px;align-items:center;margin-top:3px;flex-wrap:wrap;font-size:10.5px;color:var(--faint)}
+  .detail{background:#fff;border-radius:12px;border:1px solid #F2F3F5;box-shadow:var(--shadow);padding:18px 20px;min-width:0}
+  .dt-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+  .dt-h h3{margin:0;font-size:16px;font-weight:600}
+  .dt-h .acts{margin-left:auto;display:flex;gap:8px}
+  .dt-meta{display:flex;align-items:center;gap:14px;flex-wrap:wrap;font-size:11.5px;color:var(--faint);
+    padding-bottom:12px;border-bottom:1px solid var(--line2);margin-bottom:14px}
+  .dt-meta .person{display:flex;align-items:center;gap:5px;color:var(--ink2)}
+  .blk{border-radius:8px;padding:10px 12px;margin-bottom:10px;font-size:12.5px;line-height:1.65;color:var(--ink2)}
+  .blk.blue{background:#F5F9FF;border-left:2px solid var(--blue)}
+  .blk.green{background:#F6FFF7;border-left:2px solid var(--green)}
+  .blk.orange{background:#FFFBF3;border-left:2px solid var(--orange)}
+  .blk-h{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:600;color:var(--ink);margin-bottom:4px}
+  .blk-h .tg{margin-left:auto}
+  .blk ul{margin:4px 0 0;padding-left:16px}
+  .blk li::marker{color:#C9CDD4}
+
+  /* 消息 */
+  .msg{display:flex;gap:11px;padding:13px 10px;border-radius:8px;align-items:flex-start;transition:background .15s}
+  .msg:hover{background:#F7F9FC}
+  .msg + .msg{border-top:1px solid var(--line2)}
+  .msg-ic{width:32px;height:32px;border-radius:9px;display:grid;place-items:center;flex:0 0 32px;background:var(--blue-soft);color:var(--blue)}
+  .msg-ic svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .msg-ic.warn{background:var(--orange-soft);color:var(--orange)}
+  .msg-main{flex:1;min-width:0}
+  .msg-t{font-size:12.8px;line-height:1.5;color:var(--ink2)}
+  .msg-t b{color:var(--ink);font-weight:500}
+  .msg-m{display:flex;gap:8px;align-items:center;margin-top:4px;font-size:10.5px;color:var(--faint);flex-wrap:wrap}
+  .unread{width:6px;height:6px;border-radius:50%;background:var(--blue);flex:0 0 6px;margin-top:8px}
+
+  /* 文档 / 条形 */
+  .docs{display:grid;grid-template-columns:repeat(auto-fill,minmax(258px,1fr));gap:12px}
+  .doc{background:#fff;border-radius:12px;border:1px solid #F2F3F5;box-shadow:var(--shadow);padding:14px;display:flex;gap:11px;
+    transition:transform .18s var(--ease),box-shadow .18s var(--ease)}
+  .doc:hover{transform:translateY(-2px);box-shadow:var(--shadow-h)}
+  .doc-ic{width:36px;height:36px;border-radius:9px;background:#F2F5FF;color:var(--blue);display:grid;place-items:center;flex:0 0 36px}
+  .doc-ic svg{width:17px;height:17px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .doc-b{min-width:0;flex:1}
+  .doc-b b{display:block;font-size:12.5px;font-weight:500;line-height:1.45;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .doc-b small{display:block;font-size:10.5px;color:var(--faint);margin-top:3px}
+  .bars{display:flex;flex-direction:column;gap:10px}
+  .bar-row{display:grid;grid-template-columns:88px 1fr 46px;gap:10px;align-items:center;font-size:12px}
+  .bar-row .bl{color:var(--ink2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .bar{height:8px;background:#F2F3F5;border-radius:4px;overflow:hidden;min-width:40px}
+  .bar i{display:block;height:100%;background:var(--blue);border-radius:4px}
+  .bar i.g{background:var(--green)}
+  .bar-row .bv{font-size:11px;color:var(--faint);text-align:right;font-variant-numeric:tabular-nums}
+  .prog{display:flex;align-items:center;gap:8px;min-width:110px}
+  .prog .bar{flex:1}
+  .prog .pv{font-size:11px;color:var(--faint);white-space:nowrap;font-variant-numeric:tabular-nums}
+
+  /* AI 导入与导出 */
+  .ai-shell{display:grid;grid-template-columns:minmax(0,1fr) 378px;gap:12px;align-items:start}
+  .ai-main{display:flex;flex-direction:column;gap:12px;min-width:0}
+  .drop{border:1px dashed #C9D6EE;border-radius:10px;background:#FAFBFE;padding:16px 18px;display:flex;gap:14px;
+    align-items:center;transition:border-color .15s,background .15s}
+  .drop.hot{border-color:var(--blue);background:#F3F8FF}
+  .drop-ic{width:42px;height:42px;border-radius:11px;background:var(--blue-soft);color:var(--blue);
+    display:grid;place-items:center;flex:0 0 42px}
+  .drop-ic svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .drop-t{min-width:0}
+  .drop-t b{display:block;font-size:13px;font-weight:500}
+  .drop-t small{display:block;font-size:11px;color:var(--faint);margin-top:2px;line-height:1.5}
+  .drop-act{margin-left:auto;display:flex;gap:8px;flex:0 0 auto}
+  .file-bar{display:flex;align-items:center;gap:9px;margin-top:10px;padding:8px 10px;background:#F7F9FC;
+    border:1px solid var(--line2);border-radius:8px;font-size:12px;min-width:0}
+  .file-bar .fn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .file-bar .fx{margin-left:auto;display:flex;align-items:center;gap:8px;flex:0 0 auto}
+  .steps{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}
+  .step{display:flex;align-items:center;gap:6px;font-size:11.5px;color:var(--faint);background:#F7F8FA;
+    border-radius:6px;padding:4px 9px;transition:background .15s,color .15s}
+  .step.on{background:var(--blue-soft);color:var(--blue-d)}
+  .step.done{background:var(--green-soft);color:var(--green)}
+  .step i{width:14px;height:14px;border-radius:50%;border:1.5px solid currentColor;display:grid;place-items:center;
+    font-size:9px;font-style:normal;line-height:1}
+  .diff{margin-top:12px;border:1px solid var(--line2);border-radius:10px;overflow:hidden}
+  .diff-h{display:flex;align-items:center;gap:8px;padding:9px 12px;background:#F7F8FA;font-size:12px;font-weight:500}
+  .diff-h .r{margin-left:auto;font-weight:400;color:var(--faint);font-size:11px}
+  .diff .tbl{min-width:0}
+  .diff .tbl th{padding:7px 12px;background:#FCFCFD}
+  .diff .tbl td{padding:8px 12px}
+  .diff .cb{width:14px;height:14px;accent-color:var(--blue);cursor:pointer;vertical-align:-2px}
+  .old{color:var(--faint);text-decoration:line-through;font-family:var(--mono);font-size:11px}
+  .new{color:var(--blue-d);font-weight:500;font-family:var(--mono);font-size:11px}
+  .imp-acts{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+  .note{display:flex;gap:7px;font-size:11.5px;color:var(--muted);background:#F7F9FC;border-radius:8px;
+    padding:8px 10px;margin-top:10px;line-height:1.55}
+  .note svg{width:13px;height:13px;stroke:var(--blue);fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .note.warn{background:#FFFBF3;color:#8A5A1F}
+  .note.warn svg{stroke:var(--orange)}
+  .rules{display:flex;flex-direction:column}
+  .rule{display:flex;gap:10px;padding:9px 0;border-top:1px solid var(--line2);font-size:12px;line-height:1.55}
+  .rule:first-child{border-top:0}
+  .rule .k{flex:0 0 82px;color:var(--muted)}
+  .rule .v{color:var(--ink2);flex:1}
+  .rule .v code{font-family:var(--mono);font-size:10.5px;background:#F2F5FF;color:#2B5CD9;border-radius:3px;padding:1px 4px}
+  .chat{display:flex;flex-direction:column;padding:0;position:sticky;top:72px;height:calc(100vh - 96px);
+    min-height:560px;max-height:960px;overflow:hidden}
+  .exp-row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-top:2px}
+  .exp-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px;margin-top:10px}
+  .exp{display:flex;align-items:center;gap:8px;height:36px;padding:0 10px;border:1px solid var(--line);
+    border-radius:8px;background:#fff;font-size:12px;color:var(--ink2);transition:border-color .15s,color .15s,background .15s}
+  .exp:hover{border-color:#B9CEF8;color:var(--blue-d);background:#F7FAFF}
+  .exp svg{width:14px;height:14px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .ai-sel{height:32px;border:1px solid var(--line);border-radius:7px;background:#fff;font:inherit;font-size:12.5px;
+    color:var(--ink);padding:0 8px;max-width:190px}
+  .ai-sel:focus{outline:none;border-color:var(--blue);box-shadow:0 0 0 3px rgba(51,112,255,.1)}
+  .imptabs{display:inline-flex;gap:2px;padding:2px;background:#F2F3F5;border-radius:8px;margin-bottom:10px}
+  .imptab{height:26px;padding:0 12px;border-radius:6px;font-size:12px;color:var(--muted);display:flex;align-items:center;gap:5px}
+  .imptab svg{width:13px;height:13px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+  .imptab.on{background:#fff;color:var(--blue-d);font-weight:500;box-shadow:0 1px 2px rgba(31,35,41,.08)}
+  .fs-row{display:flex;align-items:center;gap:8px;height:38px;padding:0 10px;border:1px solid var(--line);
+    border-radius:8px;background:#fff}
+  .fs-row:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px rgba(51,112,255,.1)}
+  .fs-row .fi{width:16px;height:16px;flex:0 0 16px;color:var(--muted)}
+  .fs-row .fi svg{width:16px;height:16px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .fs-row input{flex:1;border:0;outline:none;background:transparent;font:inherit;font-size:12.5px;color:var(--ink)}
+  .fs-paste{margin-top:10px;border:1px solid var(--line);border-radius:8px;background:#fff;overflow:hidden}
+  .fs-paste:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px rgba(51,112,255,.1)}
+  .fs-paste .ph{display:flex;justify-content:space-between;align-items:center;padding:8px 10px 0;font-size:11.5px;color:var(--muted)}
+  .fs-paste textarea{display:block;width:100%;border:0;outline:none;resize:vertical;background:transparent;
+    font:inherit;font-size:12.5px;line-height:1.7;color:var(--ink2);padding:6px 10px 10px;min-height:112px}
+  .exp-sep{display:flex;align-items:center;gap:8px;margin:14px 0 2px;font-size:11px;color:var(--faint);letter-spacing:.02em}
+  .exp-sep:before,.exp-sep:after{content:'';flex:1;height:1px;background:var(--line2)}
+  .exp.fs{border-color:#D6E3FF;background:#F7FAFF;color:var(--blue-d)}
+  .exp.fs:hover{border-color:#9FC0FF;background:#EEF4FF}
+  .chat-h{display:flex;align-items:center;gap:8px;padding:11px 14px;border-bottom:1px solid var(--line2)}
+  .chat-h .av{width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,#6FA0FF,#3370FF);color:#fff;
+    display:grid;place-items:center;font-size:11px;font-weight:600;flex:0 0 26px}
+  .chat-h b{font-size:13px;font-weight:600}
+  .chat-h .dot{width:6px;height:6px;border-radius:50%;background:var(--green);flex:0 0 6px}
+  .chat-h .clr{margin-left:auto;font-size:11.5px;color:var(--muted);padding:2px 6px;border-radius:5px}
+  .chat-h .clr:hover{background:#F2F3F5;color:var(--ink)}
+  .chat-b{flex:1;overflow-y:auto;padding:14px;display:flex;flex-direction:column;gap:10px;min-height:280px;background:#FCFCFD}
+  .bub{max-width:90%;padding:9px 12px;border-radius:10px;font-size:12.5px;line-height:1.65;word-break:break-word}
+  .bub.ai{background:#fff;border:1px solid var(--line2);border-top-left-radius:4px;align-self:flex-start;
+    box-shadow:0 1px 2px rgba(31,35,41,.04)}
+  .bub.me{background:var(--blue);color:#fff;border-top-right-radius:4px;align-self:flex-end}
+  .bub.ai ul{margin:5px 0 0;padding-left:16px}
+  .bub.ai li{margin:1px 0}
+  .bub.ai b{font-weight:600}
+  .bub.ai .sub{font-size:11px;color:var(--faint);margin-top:5px}
+  .fcard{margin-top:8px;border:1px solid var(--line2);border-radius:8px;padding:8px 10px;background:#FAFBFD;
+    display:flex;gap:9px;align-items:center;min-width:0}
+  .fcard .ic{width:30px;height:30px;border-radius:7px;background:var(--blue-soft);color:var(--blue);
+    display:grid;place-items:center;flex:0 0 30px}
+  .fcard .ic svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+  .fcard .fb{min-width:0;flex:1}
+  .fcard .fb b{display:block;font-size:11.5px;font-weight:500;line-height:1.4;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .fcard .fb small{display:block;font-size:10px;color:var(--faint);margin-top:1px}
+  .fcard .dl{height:26px;padding:0 9px;border-radius:5px;background:var(--blue);color:#fff;font-size:11.5px;
+    display:flex;align-items:center;gap:4px;flex:0 0 auto}
+  .fcard .dl:hover{background:var(--blue-h)}
+  .fcard .dl svg{width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .qchips{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 10px;background:#FCFCFD}
+  .qchip{font-size:11.5px;color:var(--ink2);border:1px solid var(--line);background:#fff;border-radius:13px;padding:4px 9px;
+    transition:border-color .15s,color .15s}
+  .qchip:hover{border-color:#C9CDD4;color:var(--blue-d)}
+  .composer{border-top:1px solid var(--line2);padding:10px 12px;display:flex;gap:8px;align-items:flex-end;background:#fff}
+  .composer textarea{flex:1;resize:none;border:1px solid var(--line);border-radius:8px;padding:7px 9px;font:inherit;
+    font-size:12.5px;max-height:96px;min-height:34px;line-height:1.5;outline:none;color:var(--ink);background:#fff}
+  .composer textarea::placeholder{color:var(--faint)}
+  .composer textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(51,112,255,.1)}
+  .send{width:32px;height:32px;border-radius:8px;background:var(--blue);color:#fff;display:grid;place-items:center;flex:0 0 32px}
+  .send:hover{background:var(--blue-h)}
+  .send svg{width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+  .typing{display:flex;gap:3px;padding:11px 13px;background:#fff;border:1px solid var(--line2);border-radius:9px;
+    align-self:flex-start;box-shadow:0 1px 2px rgba(31,35,41,.04)}
+  .typing i{width:5px;height:5px;border-radius:50%;background:#C9CDD4;animation:blink 1.2s infinite}
+  .typing i:nth-child(2){animation-delay:.15s}
+  .typing i:nth-child(3){animation-delay:.3s}
+  @keyframes blink{0%,80%,100%{opacity:.35}40%{opacity:1}}
+
+  /* 规划中 */
+  .planned{border:1px dashed #D6DCE6;border-radius:12px;background:#FBFCFE;padding:24px;max-width:700px}
+  .planned .mark{display:inline-block;font-size:10.5px;letter-spacing:.08em;color:var(--orange);
+    background:var(--orange-soft);border-radius:4px;padding:2px 7px;margin-bottom:10px}
+  .planned h3{margin:0 0 6px;font-size:15px;font-weight:600}
+  .planned p{margin:0;font-size:12.5px;color:var(--muted);line-height:1.7;max-width:560px}
+  .planned ul{margin:10px 0 0;padding-left:16px;font-size:12.5px;color:var(--ink2);line-height:1.9}
+  .planned li::marker{color:var(--blue)}
+
+  .foot{margin-top:16px;display:flex;gap:14px;flex-wrap:wrap;font-size:10.5px;color:var(--faint)}
+  .foot .live{display:inline-flex;align-items:center;gap:5px;color:var(--green)}
+  .foot .live::before{content:"";width:5px;height:5px;border-radius:50%;background:var(--green)}
+
+  /* 弹窗 */
+  .modal{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;padding:24px;
+    background:rgba(31,35,41,.36);backdrop-filter:blur(2px)}
+  .modal.on{display:flex}
+  .mpanel{width:min(660px,100%);max-height:86vh;overflow:auto;background:#fff;border-radius:14px;
+    box-shadow:0 24px 60px rgba(31,35,41,.24)}
+  .mh{display:flex;align-items:center;gap:10px;padding:16px 20px;border-bottom:1px solid var(--line2);
+    position:sticky;top:0;background:#fff;z-index:1}
+  .mh h3{margin:0;font-size:16px;font-weight:600}
+  .mh .x{margin-left:auto;width:28px;height:28px;border-radius:7px;display:grid;place-items:center;color:var(--muted)}
+  .mh .x:hover{background:#F2F3F5;color:var(--ink)}
+  .mb{padding:16px 20px 20px}
+  .kv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line2);
+    border:1px solid var(--line2);border-radius:8px;overflow:hidden}
+  .kv div{background:#fff;padding:9px 12px;font-size:12px}
+  .kv div span{color:var(--muted);display:block;font-size:10.5px;margin-bottom:1px}
+  .nodes{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:6px}
+  .nd{border:1px solid var(--line2);border-radius:6px;padding:6px 7px;font-size:10.5px;color:var(--muted)}
+  .nd b{display:block;font-size:11px;color:var(--ink2);font-weight:500;margin-bottom:1px}
+  .nd.done{background:#F5F9FF;border-color:#D6E4FF}
+  .nd.done b{color:var(--blue-d)}
+  .nd.cur{background:var(--blue);border-color:var(--blue);color:#fff}
+  .nd.cur b{color:#fff}
+
+  .toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,10px);z-index:70;background:rgba(31,35,41,.9);
+    color:#fff;font-size:12.5px;padding:9px 16px;border-radius:8px;opacity:0;pointer-events:none;
+    transition:opacity .2s,transform .2s}
+  .toast.on{opacity:1;transform:translate(-50%,0)}
+
+  .scrim{display:none;position:fixed;inset:0;background:rgba(31,35,41,.3);z-index:35}
+  .scrim.show{display:block}
+  .only-mobile{display:none}
+
+  @media (max-width:1250px){
+    .stats{grid-template-columns:repeat(2,minmax(0,1fr))}
+    .col-7,.col-5{grid-column:span 12}
+    .split{grid-template-columns:280px minmax(0,1fr)}
+  }
+  @media (max-width:1180px){
+    .ai-shell{grid-template-columns:1fr}
+    .chat{position:static;height:auto;max-height:none}
+    .chat-b{max-height:420px}
+  }
+  @media (max-width:900px){
+    .only-mobile{display:grid}
+    .side{position:fixed;left:0;top:0;bottom:0;height:100vh;width:208px;flex:0 0 208px;transform:translateX(-101%);
+      transition:transform .24s var(--ease);box-shadow:0 0 40px rgba(31,35,41,.14)}
+    .side.open{transform:none}
+    .side.collapsed{width:208px;flex-basis:208px}
+    .side.collapsed .nav-item{justify-content:flex-start;padding:0 10px}
+    .side.collapsed .nav-item .lb,.side.collapsed .nav-item .badge{display:inline}
+    .side.collapsed .brand{justify-content:flex-start;padding:16px 14px 14px}
+    .side.collapsed .brand-txt{display:block}
+    .side.collapsed .nav-label{height:auto;padding:12px 10px 4px;color:var(--faint)}
+    .head{padding:0 14px}
+    .head .sub,.hd-date,.hd-week{display:none}
+    .content{padding:14px 14px 40px}
+    .greet-row h2{font-size:21px}
+    .greet-actions{margin-left:0;padding-top:0}
+    .stat-nv{font-size:22px}
+    .stat-cap{display:none}
+    .stats{gap:10px}
+    .split{grid-template-columns:1fr}
+    .lst{max-height:none}
+    .trow{flex-wrap:wrap;gap:6px}
+    .tside{margin-left:auto}
+    .toast{width:calc(100% - 32px);text-align:center}
+  }
+  @media (max-width:560px){
+    .stats{grid-template-columns:1fr}
+    .head h1{font-size:14px}
+    .pstrip .acts{width:100%;margin-left:0}
+    .pstrip .src{margin-left:0}
+  }
+  @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+  /* ===== 领导视图 ===== */
+  .stat.r{background:#FFF1F0;border-color:#FFD8D2}
+  .stat.r .sic{background:var(--red-soft);color:var(--red)}
+  .stat.r .stat-nv{color:var(--red)}
+  .segbar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:#F2F3F5;margin-bottom:14px}
+  .segbar i{height:100%}
+  .lb-row{display:grid;grid-template-columns:70px 1fr 92px;gap:9px;align-items:center;margin-bottom:8px}
+  .lb-n{font-size:11.5px;color:var(--ink2);display:flex;align-items:center;gap:5px;white-space:nowrap}
+  .lb-n i{width:7px;height:7px;border-radius:2px;flex:0 0 7px}
+  .lb-t{display:block;height:8px;border-radius:4px;background:#F2F3F5;overflow:hidden}
+  .lb-f{display:block;height:100%;border-radius:4px}
+  .lb-v{font-size:11px;color:var(--muted);text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+  .lb-v b{color:var(--ink);font-weight:600;font-size:12px}
+  .ms-row{display:grid;grid-template-columns:56px 1fr;gap:10px;padding:9px 0;border-bottom:1px dashed var(--line2)}
+  .ms-row:last-child{border:0}
+  .ms-row.hot{background:var(--orange-soft);border:1px solid #FFE0C2;border-radius:9px;padding:9px 11px;margin:2px 0}
+  .ms-d b{display:block;font-size:12.5px;font-weight:600;font-variant-numeric:tabular-nums}
+  .ms-d small{font-size:10px;color:var(--faint)}
+  .ms-t{font-size:12.5px;color:var(--ink);display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .ms-t .n{font-weight:600}
+  .ms-s{font-size:10.5px;color:var(--faint);margin-top:3px;display:flex;gap:10px;flex-wrap:wrap}
+  .ms-s em{font-style:normal;color:var(--orange)}
+  .mface{width:22px;height:22px;border-radius:50%;display:inline-grid;place-items:center;color:#fff;
+    font-size:9.5px;font-weight:600;margin-right:6px;vertical-align:-6.5px;letter-spacing:0}
+  .loadbar{display:block;height:5px;border-radius:3px;background:#F2F3F5;overflow:hidden;min-width:46px}
+  .loadbar i{display:block;height:100%;border-radius:3px}
+  .rk{display:flex;gap:9px;padding:9px 0;border-bottom:1px dashed var(--line2);align-items:flex-start}
+  .rk:last-child{border:0;padding-bottom:0}
+  .rk .tg{flex:0 0 auto;margin-top:1px}
+  .rk-t{flex:1;min-width:0}
+  .rk-d{font-size:12px;color:var(--ink);line-height:1.5}
+  .rk-m{font-size:10.5px;color:var(--faint);margin-top:4px;display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+  .rk-m b{color:var(--ink2);font-weight:500}
+  .ai-wrap{display:flex;gap:14px;align-items:center}
+  .donut{width:76px;height:76px;flex:0 0 76px;transform:rotate(-90deg)}
+  .donut circle{fill:none;stroke-width:7}
+  .ai-nv{font-size:23px;font-weight:600;line-height:1.1;font-variant-numeric:tabular-nums}
+  .ai-nv small{font-size:11px;color:var(--muted);font-weight:400;margin-left:2px}
+  .ai-cap{font-size:10.5px;color:var(--faint);margin-top:4px}
+  .user-txt small{white-space:nowrap}
+  .tbl.mini,.tbl.mini2{min-width:0}
+  .spark{display:flex;align-items:flex-end;gap:4px;height:32px;margin-top:10px}
+  .spark i{flex:1;border-radius:3px 3px 0 0;background:linear-gradient(180deg,#A9C1FF,#3370FF);min-height:3px}
+  .ai-kpi{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .ai-kpi div{background:#F7F9FC;border-radius:8px;padding:9px 10px}
+  .ai-kpi b{display:block;font-size:15px;font-weight:600;font-variant-numeric:tabular-nums}
+  .ai-kpi span{font-size:10.5px;color:var(--faint)}
+  @media (max-width:1100px){ .lb-row{grid-template-columns:64px 1fr 84px} }
+  @media (max-width:768px){ .tbl.mini2 td,.tbl.mini2 th{padding:8px 8px;font-size:11.5px} .tbl.mini2 td:nth-child(2),.tbl.mini2 td:nth-child(3){white-space:nowrap} .stats.stat2{grid-template-columns:1fr 1fr;gap:8px} .stats.stat2 .stat{padding:10px 12px} .stats.stat2 .stat-nv{font-size:20px} }
+</style>
+</head>
+<body>
+<div class="shell">
+  <aside class="side" id="side">
+    <div class="brand">
+      <div class="logo">NP</div>
+      <div class="brand-txt"><strong>项目管理部</strong><span>NP · TRANSSION</span></div>
+    </div>
+    <nav class="nav" id="nav"></nav>
+    <div class="side-foot">
+      <button class="collapse-btn" id="collapseBtn" title="折叠导航">
+        <svg viewBox="0 0 24 24"><path d="M14 6l-6 6 6 6"></path></svg><span class="lb">收起导航</span>
+      </button>
+    </div>
+  </aside>
+  <div class="scrim" id="scrim"></div>
+
+  <div class="main">
+    <header class="head">
+      <button class="icon-btn only-mobile" id="menuBtn" aria-label="打开导航">
+        <svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"></path></svg>
+      </button>
+      <span class="head-ic" id="headIc"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.6"></rect><rect x="14" y="3" width="7" height="7" rx="1.6"></rect><rect x="3" y="14" width="7" height="7" rx="1.6"></rect><rect x="14" y="14" width="7" height="7" rx="1.6"></rect></svg></span>
+      <h1 id="pageTitle">个人工作台</h1>
+      <span class="sub">项目管理门户系统</span>
+      <div class="head-right">
+        <div class="hd-date" id="dateTxt">2026-12-29 周二</div>
+        <div class="hd-time" id="timeTxt">00:00:00</div>
+        <span class="hd-week" id="weekTxt">W53</span>
+        <button class="icon-btn" title="深圳 18° 多云">
+          <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"></circle><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4"></path></svg>
+        </button>
+        <button class="icon-btn" title="刷新数据" id="refreshBtn">
+          <svg viewBox="0 0 24 24"><path d="M4.5 12a7.5 7.5 0 0 1 12.6-5.5L20 9"></path><path d="M20 4v5h-5"></path><path d="M19.5 12a7.5 7.5 0 0 1-12.6 5.5L4 15"></path><path d="M4 20v-5h5"></path></svg>
+        </button>
+        <button class="icon-btn" title="消息" id="bellBtn">
+          <svg viewBox="0 0 24 24"><path d="M6.5 9a5.5 5.5 0 0 1 11 0c0 5 2 6.5 2 6.5H4.5S6.5 14 6.5 9z"></path><path d="M10 19a2 2 0 0 0 4 0"></path></svg>
+        </button>
+        <span class="hd-div"></span>
+        <div class="user"><span class="ava">刘</span><span class="user-txt"><b>刘思梦</b><small>项目总监</small></span></div>
+      </div>
+    </header>
+    <main class="content" id="view"></main>
+  </div>
+</div>
+<div class="modal" id="modal"><div class="mpanel" id="mpanel"></div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+/* 数据层：接 API 时只换这一段 */
+const TODAY = '2026-12-29';
+const NODE_LABELS = ['概念启动','产品启动','立项','投模','T0','PR1','QR1','MQR','MP','上市'];
+
+function project(n, mk, st, cls, node, tier, launch, d, sp){
+  return {n:n, mk:mk, st:st, cls:cls, node:node, tier:tier, launch:launch, d:d, sp:sp};
+}
+
+const PROJECTS = [
+  project('T102','T102','量产(MP)','基线','FOB','50-80K档','2025-10-20',['2025-05-27','2025-06-23','2025-06-25','2025-07-01','2025-07-14','2025-07-29','2025-08-14','2025-09-17','2025-09-17','2025-10-20'],{b:'TECNO',cat:'功能机',cpu:'MT6261D',ram:'4MB+4MB',scr:"1.77' QVGA",bat:'1000mAh',mb:'DS1828'}),
+  project('T102','T102','量产(MP)','衍生','FOB','50-80K档','2025-10-20',['2025-05-27','2025-06-23','2025-06-25','2025-07-01','2025-07-14','2025-07-29','2025-08-14','2025-09-17','2025-09-17','2025-10-20'],{b:'TECNO',cat:'功能机',cpu:'MT6261D',ram:'4MB+4MB',scr:"1.77' QVGA",bat:'1000mAh',mb:'DS1828'}),
+  project('T530','T530','量产(MP)','基线','FOB','10K以下','2026-04-30',['2026-09-17','2025-10-24','2025-10-29','2025-11-04','2025-11-28','2026-01-03','2026-01-28','2026-03-24','2026-03-27','2026-04-30'],{b:'TECNO',cat:'功能机',cpu:'MT6260A',ram:'8MB+8MB',scr:"3.4' QVGA",bat:'2400mAh',mb:'MS3504'}),
+  project('P451','Power 451','量产(MP)','衍生','FOB','其他','2026-06-15',['2026-01-16','2026-01-23','2026-01-26','2026-01-29','2026-03-02','2026-03-12','2026-03-31','2026-04-28','2026-05-30','2026-06-15'],{b:'itel',cat:'功能机',cpu:'SC6531E',ram:'4MB+4MB',scr:"2.4'' QVGA",bat:'2500mAh',mb:'ET2436'}),
+  project('P451L','Power 451 Core','量产(MP)','衍生','FOB','10K以下','2026-06-15',['2026-01-16','2026-01-23','2026-01-26','2026-01-29','2026-03-02','2026-03-12','2026-03-31','2026-06-15','2026-06-15','2026-06-15'],{b:'itel',cat:'功能机',cpu:'SC6531E',ram:'4MB+4MB',scr:"2.4'' QVGA",bat:'1800mAh',mb:'ET2436'}),
+  project('P451','Power 451','量产(MP)','衍生','FOB','10-30K档','2026-06-30',['2026-01-16','2026-01-23','2026-01-26','2026-01-29','2026-03-02','2026-03-12','2026-03-31','2026-04-28','2026-06-30','2026-06-30'],{b:'itel',cat:'功能机',cpu:'SC6531E',ram:'4MB+4MB',scr:"2.4'' QVGA",bat:'2500mAh',mb:'ET2436'}),
+  project('P451','Power 451','量产(MP)','基线','FOB','10K以下','2026-07-08',['2026-01-16','2026-01-23','2026-01-26','2026-01-29','2026-03-02','2026-03-12','2026-03-31','2026-04-28','2026-06-15','2026-07-08'],{b:'itel',cat:'功能机',cpu:'SC6531E',ram:'4MB+4MB',scr:"2.4'' QVGA",bat:'2500mAh',mb:'ET2436'}),
+  project('P451','Power 451','量产(MP)','衍生','FOB','10-30K档','2026-07-08',['2026-01-16','2026-01-23','2026-01-26','2026-01-29','2026-03-02','2026-03-12','2026-03-31','2026-04-28','2026-07-08','2026-07-08'],{b:'itel',cat:'功能机',cpu:'SC6531E',ram:'4MB+4MB',scr:"2.4'' QVGA",bat:'2500mAh',mb:'ET2436'}),
+  project('V215C','V215','量产(MP)','基线','MP','50-80K档','2026-09-07',['2026-04-24','2026-05-09','2026-05-13','2026-05-17','2026-06-24','2026-07-06','2026-07-23','2026-08-24','2026-08-24','2026-09-07'],{b:'VILLAON',cat:'功能机',cpu:'SC6531E',ram:'4MB+4MB',scr:'1.77" QVGA',bat:'2500mAh',mb:'ET1828 V1.0'}),
+  project('V215C','V215','量产(MP)','衍生','V3.0首单','50-80K档','2026-11-30',['2026-04-24','2026-05-09','2026-05-13','2026-05-17','2026-06-24','2026-07-06','2026-07-23','2026-08-24','2026-08-24','2026-11-30'],{b:'VILLAON',cat:'功能机',cpu:'SC6531E',ram:'4MB+4MB',scr:'1.77" QVGA',bat:'2500mAh',mb:'ET1828 V3.0'}),
+  project('T102','T102','量产(MP)','衍生','MP','10-30K档','2026-12-20',['2026-07-06','2026-07-06','2026-07-20',null,null,null,null,null,'2026-12-01','2026-12-20'],{b:'TECNO',cat:'功能机',cpu:'MT6261D',ram:'4MB+4MB',scr:"1.77' QVGA",bat:'1000mAh',mb:'DS1828'}),
+  project('ACE4P','ACE4 Power','量产(MP)','基线','MP','100K+档','2026-12-31',['2026-07-06','2026-08-19','2026-08-21','2026-08-28','2026-09-14','2026-09-24','2026-10-10','2026-11-09','2026-12-15','2026-12-31'],{b:'itel',cat:'功能机',cpu:'SC6531E',ram:'4MB+4MB',scr:'1.77" QVGA',bat:'2500mAh',mb:'ET1828 V1.0'}),
+  project('E2511','Fun 102','在研(NP)','基线','概念启动','50-80K档','2027-04-30',['2026-11-02','2026-12-21','2026-12-24',null,null,null,null,null,null,'2027-04-30'],{b:'Philips',cat:'功能机',cpu:'SC6531E',ram:'—',scr:'—',bat:'—',mb:'ET1833'}),
+  project('V221','V221','在研(NP)','衍生','投模','10-30K档','2027-05-30',['2026-11-02','2026-12-01','2026-12-10','2026-12-18','2027-01-03','2027-01-03','2027-02-17','2027-03-19','2027-03-25','2027-05-30'],{b:'VILLAON',cat:'功能机',cpu:'SC6531E',ram:'4MB+4MB',scr:"2.4'' QVGA",bat:'2500mAh',mb:'ET2438'}),
+  project('V221','ECHO3','在研(NP)','基线','投模','10-30K档','2027-05-30',['2026-11-02','2026-12-01','2026-12-10','2026-12-18','2027-01-03','2027-01-03','2027-02-17','2027-03-19','2027-04-14','2027-05-30'],{b:'VILLAON',cat:'功能机',cpu:'SC6531E',ram:'4MB+4MB',scr:"2.4'' QVGA",bat:'2500mAh',mb:'ET2438'}),
+  project('V221','V221','在研(NP)','衍生','投模','10-30K档','2027-05-30',['2026-11-02','2026-12-01','2026-12-10','2026-12-18','2027-01-03','2027-01-03','2027-02-17','2027-03-19','2027-05-10','2027-05-30'],{b:'VILLAON',cat:'功能机',cpu:'SC6531E',ram:'4MB+4MB',scr:"2.4'' QVGA",bat:'2500mAh',mb:'ET2438'}),
+  project('V221L','V221 LITE','在研(NP)','衍生','投模','10-30K档','2027-05-30',['2026-11-02','2026-12-01','2026-12-10','2026-12-18','2027-01-03','2027-01-03','2027-02-17','2027-03-19','2027-03-25','2027-05-30'],{b:'VILLAON',cat:'功能机',cpu:'SC6531E',ram:'4MB+4MB',scr:"2.4'' QVGA",bat:'1800mAh',mb:'ET2438'}),
+  project('V221L','V221 LITE','在研(NP)','衍生','投模','10-30K档','2027-05-30',['2026-11-02','2026-12-01','2026-12-10','2026-12-18','2027-01-03','2027-01-03','2027-02-17','2027-03-19','2027-05-10','2027-05-30'],{b:'VILLAON',cat:'功能机',cpu:'SC6531E',ram:'4MB+4MB',scr:"2.4'' QVGA",bat:'3000mAh',mb:'ET2438'})
+];
+
+const TASKS = [
+  {t:'ACE4P 上市首单交付确认', p:'ACE4P', node:'上市', due:'2026-12-31', s:'doing'},
+  {t:'T102 量产版本复测（OSW-807_pr 重发）', p:'T102', node:'MP', due:'2026-12-30', s:'doing'},
+  {t:'V221 T0 试产问题闭环', p:'V221', node:'T0', due:'2027-01-03', s:'todo'},
+  {t:'V221L PR1 首单物料齐套', p:'V221L', node:'PR1', due:'2027-01-03', s:'todo'},
+  {t:'E2511 立项评审资料归档', p:'E2511', node:'立项', due:'2026-12-24', s:'late'},
+  {t:'V215C 上市复盘纪要归档', p:'V215C', node:'上市', due:'2026-12-26', s:'done'}
+];
+
+const ACTIVITIES = [
+  {tm:'今天 09:12', type:'节点', hot:true, txt:'<b>V221</b> 投模完成，T0 试产排至 2027-01-03，试产工单已下发'},
+  {tm:'今天 08:40', type:'版本', hot:false, txt:'<b>ACE4P</b> 软件版本 XW5C-V1.0.6-CF69331F 更新至「迭代版本」'},
+  {tm:'昨天 17:26', type:'物料', hot:false, txt:'<b>T102</b> OSW-807_pr 第三次量产重发，固件升级授权码已回传'},
+  {tm:'昨天 14:05', type:'纪要', hot:false, txt:'12-29 晨会纪要归档，<b>4 项待办</b> 已分派至责任人'},
+  {tm:'12-27 11:30', type:'需求', hot:false, txt:'需求 <b>REQ-2103</b> 首单数量看板化 转研发评估'},
+  {tm:'12-26 16:18', type:'节点', hot:false, txt:'<b>V215C</b> 上市复盘排期确认，定于 01-08 下午'}
+];
+
+const REQUIREMENTS = {
+  open: 3,
+  note:'需求系统分配给你的 3 项仍在评审中，暂无阻塞，最近一项距截止还有 11 天。',
+  items:[
+    {id:'REQ-2103', t:'首单数量与月度需求看板化', from:'姚长征', due:'01-09'},
+    {id:'REQ-2098', t:'周报自动汇总为节点变更记录', from:'娄华云', due:'01-16'},
+    {id:'REQ-2087', t:'EOL 项目清尾配机对账', from:'张永乐', due:'01-23'}
+  ]
+};
+
+const MESSAGES = [
+  {ic:'clock', warn:false, type:'节点提醒', unread:true, tm:'今天 09:12', txt:'<b>V221 T0 试产</b> 距计划还有 5 天，试产工单尚未确认签字'},
+  {ic:'alert', warn:true, type:'延期', unread:true, tm:'今天 08:50', txt:'<b>E2511 立项评审资料</b> 已超期 5 天，需今日归档后才能进项目库'},
+  {ic:'check', warn:false, type:'审批', unread:false, tm:'昨天 16:40', txt:'<b>V221L PR1 物料追加申请</b> 已通过，追加 120 套屏'},
+  {ic:'tag', warn:false, type:'版本', unread:false, tm:'昨天 08:40', txt:'<b>ACE4P</b> 软件版本更新至「迭代版本」，待国内/场测结果'},
+  {ic:'book', warn:false, type:'纪要', unread:false, tm:'昨天 14:05', txt:'12-29 晨会纪要已归档，<b>4 项待办</b> 分派至责任人'},
+  {ic:'info', warn:false, type:'需求', unread:false, tm:'12-27 11:30', txt:'需求 <b>REQ-2103</b> 首单数量看板化 转研发评估，预计 01-09 反馈'}
+];
+
+const TODOS = [
+  {t:'归档 E2511 立项评审资料', p:'E2511', pr:'高', due:'今天', late:true, node:'立项', note:'评审资料缺 BOM 与成本表，补齐后才能在项目库拉通评审。资料已由采购与财务回传，需合并成一份提交。'},
+  {t:'确认 ACE4P 上市首单交付清单', p:'ACE4P', pr:'高', due:'今天', late:false, node:'上市', note:'首单 12-31 出货，交付清单含整机、包材、说明书三部分，需与物流确认提货时间。'},
+  {t:'跟进 V221 T0 试产工单签字', p:'V221', pr:'中', due:'今天', late:false, node:'T0', note:'试产 500 台，工单需生产、品质双方签字后下发，当前只差品质确认。'},
+  {t:'回复 REQ-2103 需求评估结论', p:'需求', pr:'中', due:'01-06', late:false, node:'—', note:'评估结论：看板需要新增两个公式字段，先做只读版，写回排在下一迭代。'},
+  {t:'提交本周工时（周五 18:00 截止）', p:'部门', pr:'中', due:'01-02', late:false, node:'—', note:'本周已填 38.5 小时，还差 1.5 小时补到 40。'},
+  {t:'更新 V215C 上市复盘排期', p:'V215C', pr:'低', due:'01-08', late:false, node:'上市', note:'复盘会定在 01-08 下午，需提前把上市首月销量与退货率整理进模板。'},
+  {t:'归还 V221 工程机 B07', p:'资源', pr:'低', due:'01-12', late:false, node:'—', note:'工程机借用到 01-12，试产结束后归还器材室并登记状态。'}
+];
+
+const NP_STATUS = [
+  {i:12, note:'概念启动完成，立项评审资料缺 BOM 与成本表，需补齐后过评审', risk:'风险'},
+  {i:13, note:'投模已完成，T1 试产件 12-30 到厂，T0 排 01-03 与 ECHO3 共线', risk:'正常'},
+  {i:14, note:'与 V221 共用主板，差异在摄像头支架，结构件已同步开模', risk:'正常'},
+  {i:15, note:'投模完成，主板与 ECHO3 共用，试产排期跟随 V221 主线', risk:'正常'},
+  {i:16, note:'PR1 物料齐套率 82%，屏厂交期偏紧，需盯 01-03 到料', risk:'关注'},
+  {i:17, note:'PR1 物料齐套率 78%，与 V221L 共线试产，优先级排在后面', risk:'关注'}
+];
+
+const DOCS = [
+  {n:'NP 项目立项评审规范', t:'SOP', up:'2026-12-18', o:'姚长征'},
+  {n:'量产移交清单模板', t:'模板', up:'2026-12-10', o:'刘思梦'},
+  {n:'周报填写与节点口径说明', t:'口径', up:'2026-12-05', o:'刘思梦'},
+  {n:'2G 产品配置表（0604 版）', t:'数据', up:'2026-11-27', o:'娄华云'},
+  {n:'EOL 收尾与清尾配机流程', t:'流程', up:'2026-11-14', o:'汪鹏'},
+  {n:'测试机借用与归还登记规则', t:'规则', up:'2026-10-30', o:'张宇'}
+];
+
+const TIMESHEET = {
+  total:38.5,
+  rows:[
+    {k:'V221 系列', v:16}, {k:'ACE4P', v:9}, {k:'T102', v:6}, {k:'E2511', v:5}, {k:'会议与评审', v:2.5}
+  ],
+  detail:[
+    {d:'12-29', p:'V221', h:'3.0', w:'投模问题跟进、T0 工单确认'},
+    {d:'12-29', p:'ACE4P', h:'2.5', w:'上市首单交付清单核对'},
+    {d:'12-28', p:'T102', h:'4.0', w:'量产版本复测与固件授权码回传'},
+    {d:'12-26', p:'E2511', h:'3.5', w:'立项资料补录'},
+    {d:'12-26', p:'V221', h:'2.0', w:'PR1 物料齐套会'}
+  ]
+};
+
+/* 工具函数 */
+const WEEK_CN = ['周日','周一','周二','周三','周四','周五','周六'];
+function ts(s){ return s ? Date.parse(s + 'T00:00:00') : null; }
+function diffDays(a,b){ return Math.round((ts(b) - ts(a)) / 86400000); }
+function mmdd(s){ return s ? s.slice(5).replace('-','.') : '—'; }
+function esc(s){ return String(s == null ? '' : s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;'); }
+function pad(n){ return n < 10 ? '0' + n : '' + n; }
+function isoWeek(iso){
+  const d = new Date(iso + 'T00:00:00');
+  const t = new Date(d.getTime());
+  t.setHours(0,0,0,0);
+  t.setDate(t.getDate() + 3 - ((t.getDay() + 6) % 7));
+  const w1 = new Date(t.getFullYear(),0,4);
+  return 1 + Math.round(((t - w1) / 86400000 - 3 + ((w1.getDay() + 6) % 7)) / 7);
+}
+function statusTag(st){
+  const map = {'在研(NP)':'blue','量产(MP)':'green','待立项':'gray','EOL进行中':'orange','EOL已完成':'gray'};
+  return '<span class="tg ' + (map[st] || 'gray') + '">' + esc(st) + '</span>';
+}
+function riskTag(r){
+  const map = {'正常':'green','关注':'orange','风险':'red'};
+  return '<span class="tg ' + (map[r] || 'gray') + '">' + r + '</span>';
+}
+function cardHead(title, sub, right){
+  return '<div class="card-h"><h3>' + title + '</h3>' +
+    (sub ? '<span class="sub">' + sub + '</span>' : '') +
+    (right ? '<span class="r">' + right + '</span>' : '') + '</div>';
+}
+function firstFuture(p){
+  for(let i=0;i<p.d.length;i++){ if(p.d[i] && p.d[i] > TODAY) return i; }
+  return -1;
+}
+function trackHTML(p){
+  const cur = firstFuture(p);
+  const segs = p.d.map(function(v,i){
+    if(!v) return '<span class="seg na" title="' + NODE_LABELS[i] + '"></span>';
+    if(v <= TODAY) return '<span class="seg done" title="' + NODE_LABELS[i] + ' ' + v + '"></span>';
+    return '<span class="seg' + (i === cur ? ' cur' : '') + '" title="' + NODE_LABELS[i] + ' ' + v + '"></span>';
+  });
+  return '<div class="track" aria-label="节点进度">' + segs.join('') + '</div>';
+}
+function doneCount(p){ return p.d.filter(function(v){ return v && v <= TODAY; }).length; }
+
+/* 图标 */
+const ICONS = {
+  users:'<circle cx="9" cy="8.6" r="3.3"></circle><path d="M3.6 20a5.4 5.4 0 0 1 10.8 0"></path><path d="M16.4 5.7a3.1 3.1 0 0 1 0 5.9"></path><path d="M17.4 14.6a5.3 5.3 0 0 1 3 4.5"></path>',
+  grid:'<rect x="3" y="3" width="7" height="7" rx="1.6"></rect><rect x="14" y="3" width="7" height="7" rx="1.6"></rect><rect x="3" y="14" width="7" height="7" rx="1.6"></rect><rect x="14" y="14" width="7" height="7" rx="1.6"></rect>',
+  bell:'<path d="M6.5 9a5.5 5.5 0 0 1 11 0c0 5 2 6.5 2 6.5H4.5S6.5 14 6.5 9z"></path><path d="M10 19a2 2 0 0 0 4 0"></path>',
+  check:'<path d="M5 12.5l4.5 4.5L19 7"></path>',
+  clock:'<circle cx="12" cy="12" r="8.5"></circle><path d="M12 7.5V12l3 2"></path>',
+  folder:'<path d="M3.5 7.5A2 2 0 0 1 5.5 5.5h4l2 2.5h6.5a2 2 0 0 1 2 2v7.5a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"></path>',
+  layers:'<path d="M12 3.5 3.5 8 12 12.5 20.5 8z"></path><path d="M3.5 12.5 12 17l8.5-4.5"></path><path d="M3.5 16.5 12 21l8.5-4.5"></path>',
+  calendar:'<rect x="3.5" y="5" width="17" height="15.5" rx="2"></rect><path d="M8 3.5v3M16 3.5v3M3.5 10h17"></path>',
+  board:'<rect x="3.5" y="4.5" width="17" height="15" rx="2"></rect><path d="M3.5 9.5h17"></path><path d="M9 9.5v10"></path>',
+  puzzle:'<path d="M9.5 4.5a2 2 0 0 1 4 0V6H17a1.5 1.5 0 0 1 1.5 1.5V11h-1.6a1.9 1.9 0 0 0 0 3.8H18.5v3.7A1.5 1.5 0 0 1 17 20h-3.5v-1.5a2 2 0 0 0-4 0V20H6a1.5 1.5 0 0 1-1.5-1.5V11h1.6a1.9 1.9 0 0 0 0-3.8H4.5V6h5z"></path>',
+  alert:'<path d="M12 4.5 21 19.5H3z"></path><path d="M12 10v4"></path><path d="M12 16.6h.01"></path>',
+  tag:'<path d="M3.5 10.5V4.5h6l10 10-6 6z"></path><circle cx="7" cy="7.5" r="1.1"></circle>',
+  info:'<circle cx="12" cy="12" r="8.5"></circle><path d="M12 11v5"></path><path d="M12 8h.01"></path>',
+  book:'<path d="M4 4h7a3 3 0 0 1 3 3v13a3 3 0 0 0-3-3H4z"></path><path d="M20 4h-3a3 3 0 0 0-3 3v13a3 3 0 0 1 3-3h3z"></path>',
+  plus:'<path d="M12 5v14M5 12h14"></path>',
+  close:'<path d="M6 6l12 12M18 6 6 18"></path>',
+  card:'<rect x="3.5" y="4.5" width="7" height="7" rx="1.6"></rect><rect x="13.5" y="4.5" width="7" height="7" rx="1.6"></rect><rect x="3.5" y="13.5" width="7" height="6" rx="1.6"></rect><rect x="13.5" y="13.5" width="7" height="6" rx="1.6"></rect>',
+  list:'<path d="M8 6h12M8 12h12M8 18h12"></path><path d="M4 6h.01M4 12h.01M4 18h.01"></path>',
+  ext:'<path d="M14 4h6v6"></path><path d="M20 4l-9 9"></path><path d="M18 14v5a1.5 1.5 0 0 1-1.5 1.5h-12A1.5 1.5 0 0 1 3 19V6.5A1.5 1.5 0 0 1 4.5 5H10"></path>',
+  bulb:'<path d="M9 18h6"></path><path d="M10 21h4"></path><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2v.6h5v-.6c0-.8.4-1.5 1-2A6 6 0 0 0 12 3z"></path>',
+  spark:'<path d="M12 3.6l1.9 5.3 5.3 1.9-5.3 1.9L12 18l-1.9-5.3L4.8 10.8l5.3-1.9z"></path><path d="M18.6 15.4l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"></path>',
+  send:'<path d="M20 4 4 10.5l6.4 2.6L13 19z"></path><path d="M20 4l-9.6 9.1"></path>',
+  dl:'<path d="M12 4v10"></path><path d="M8 11l4 4 4-4"></path><path d="M5 19h14"></path>',
+  doc:'<path d="M6.5 3.5H14L19 8v12.5H6.5z"></path><path d="M13.8 3.5V8H19"></path><path d="M9.5 12.5h7M9.5 16.2h4.5"></path>',
+  link:'<path d="M10 13.6a3.6 3.6 0 0 0 5.1 0l2.4-2.4a3.6 3.6 0 0 0-5.1-5.1L11 7.5"></path><path d="M14 10.4a3.6 3.6 0 0 0-5.1 0L6.5 12.8a3.6 3.6 0 0 0 5.1 5.1l1.4-1.4"></path>',
+  upload:'<path d="M12 16V4"></path><path d="M7.5 8.5 12 4l4.5 4.5"></path><path d="M5 15v3.5A1.5 1.5 0 0 0 6.5 20h11a1.5 1.5 0 0 0 1.5-1.5V15"></path>'
+};
+
+const NAV = [
+  {g:'领导视图', items:[
+    {id:'team', ic:'users', lb:'团队概览', bd:'新'}
+  ]},
+  {g:'概览', items:[
+    {id:'workbench', ic:'grid', lb:'个人工作台'},
+    {id:'messages', ic:'bell', lb:'消息中心', bd:'2'}
+  ]},
+  {g:'日常管理', items:[
+    {id:'todo', ic:'check', lb:'日办事项'},
+    {id:'timesheet', ic:'clock', lb:'工时管理'},
+    {id:'docs', ic:'folder', lb:'部门文档库'}
+  ]},
+  {g:'项目管理', items:[
+    {id:'projects', ic:'layers', lb:'项目库', bd:PROJECTS.length},
+    {id:'npPlan', ic:'calendar', lb:'在研项目计划'},
+    {id:'npStatus', ic:'board', lb:'在研项目状态', bd:NP_STATUS.length}
+  ]},
+  {g:'AI 能力', items:[
+    {id:'ai', ic:'spark', lb:'AI 导入与导出', bd:'新'}
+  ]},
+  {g:'系统扩展', items:[{id:'ext', ic:'puzzle', lb:'扩展能力'}]}
+];
+
+const TITLES = {
+  team:['团队概览','领导视图 · 项目、里程碑、负载与风险'],
+  workbench:['个人工作台','概览 · 项目、任务、动态与需求'],
+  messages:['消息中心','概览 · 节点提醒、审批与系统通知'],
+  todo:['日办事项','日常管理 · 今天要处理的事'],
+  timesheet:['工时管理','日常管理 · 本周填报与分布'],
+  docs:['部门文档库','日常管理 · 规范、模板与口径'],
+  projects:['项目库','项目管理 · 我名下 18 条在册记录'],
+  npPlan:['在研项目计划','项目管理 · 未来节点排程'],
+  npStatus:['在研项目状态','项目管理 · 6 个在研项目的最新进展'],
+  ext:['扩展能力','系统扩展 · 预留'],
+  ai:['AI 导入与导出','AI 能力 · 文件解析入库、对话生成文件']
+};
+
+/* 个人工作台 */
+function kpiHTML(){
+  const np = PROJECTS.filter(function(p){ return p.st === '在研(NP)'; }).length;
+  const mods = new Set(PROJECTS.map(function(p){ return p.n; })).size;
+  const delay = TASKS.filter(function(t){ return t.s === 'late'; }).length;
+  const d0 = new Date(ts(TODAY));
+  const ws = d0.getTime() - ((d0.getDay() + 6) % 7) * 86400000;
+  const we = ws + 6 * 86400000;
+  const ship = PROJECTS.filter(function(p){ const t = ts(p.launch); return t && t >= ws && t <= we; }).length;
+  return '<div class="stats">' +
+    '<div class="stat p"><div class="sic"><svg viewBox="0 0 24 24">' + ICONS.layers + '</svg></div>' +
+      '<div><div class="stat-lb">进行中项目</div><div class="stat-nv">' + pad(np) + '</div></div><div class="stat-cap">在研 NP · 名下 ' + np + ' 条</div></div>' +
+    '<div class="stat"><div class="sic"><svg viewBox="0 0 24 24">' + ICONS.card + '</svg></div>' +
+      '<div><div class="stat-lb">我的模块</div><div class="stat-nv">' + pad(mods) + '</div></div><div class="stat-cap">去重型号</div></div>' +
+    '<div class="stat o"><div class="sic"><svg viewBox="0 0 24 24">' + ICONS.alert + '</svg></div>' +
+      '<div><div class="stat-lb">我的延期</div><div class="stat-nv">' + pad(delay) + '</div></div><div class="stat-cap">E2511 立项超期 5 天</div></div>' +
+    '<div class="stat g"><div class="sic"><svg viewBox="0 0 24 24">' + ICONS.check + '</svg></div>' +
+      '<div><div class="stat-lb">本周发布</div><div class="stat-nv">' + pad(ship) + '</div></div><div class="stat-cap">ACE4P 12.31 上市</div></div>' +
+  '</div>';
+}
+
+function taskHTML(){
+  const stMap = {doing:['进行中','blue'], todo:['待开始','gray'], late:['已延期','orange'], done:['已完成','green']};
+  return TASKS.map(function(t){
+    const left = diffDays(TODAY, t.due);
+    const st = stMap[t.s];
+    const dueTxt = t.s === 'done' ? '已完成' : (left < 0 ? '超期 ' + Math.abs(left) + ' 天' : '剩 ' + left + ' 天');
+    return '<div class="trow"><span class="tdot ' + t.s + '"></span>' +
+      '<div class="tmain"><div class="tt">' + esc(t.t) + '</div>' +
+      '<div class="tm"><span>' + esc(t.p) + '</span><span class="sep">/</span><span>' + esc(t.node) + '</span><span class="sep">/</span><span>计划 ' + mmdd(t.due) + '</span></div></div>' +
+      '<div class="tside"><span class="due' + (t.s === 'late' ? ' warn' : '') + '">' + dueTxt + '</span>' +
+      '<span class="tg ' + st[1] + '">' + st[0] + '</span></div></div>';
+  }).join('');
+}
+
+function timelineHTML(){
+  return '<div class="tl">' + ACTIVITIES.map(function(a){
+    return '<div class="tl-item' + (a.hot ? ' hot' : '') + '">' +
+      '<div class="tl-top"><span class="tm2">' + a.tm + '</span><span class="tg ' + (a.hot ? 'orange' : 'blue') + '">' + a.type + '</span></div>' +
+      '<div class="tl-txt">' + a.txt + '</div></div>';
+  }).join('') + '</div>';
+}
+
+function reqHTML(){
+  return '<div class="req-n"><span class="n">' + REQUIREMENTS.open + '</span><span class="u">项未完成</span></div>' +
+    '<p class="req-note">' + REQUIREMENTS.note + '</p>' +
+    REQUIREMENTS.items.map(function(r){
+      return '<div class="ri"><span class="rid">' + r.id + '</span><span class="rt">' + esc(r.t) + '</span><span class="rd">' + r.due + '</span></div>';
+    }).join('');
+}
+
+function sortedProjects(){
+  const w = {'在研(NP)':0, '待立项':1, '量产(MP)':2, 'EOL进行中':3, 'EOL已完成':4};
+  return PROJECTS.map(function(p,i){ return {p:p, i:i}; }).sort(function(a,b){
+    const d = (w[a.p.st] || 9) - (w[b.p.st] || 9);
+    return d !== 0 ? d : ((ts(a.p.launch) || 0) - (ts(b.p.launch) || 0));
+  });
+}
+
+function prowLite(x){
+  const p = x.p;
+  const sub = p.mk !== p.n ? p.mk : ((p.sp.b || '') + ' · ' + p.cls);
+  return '<div class="prow2">' +
+    '<div class="l1"><span class="pn">' + esc(p.n) + '</span><span class="mk">' + esc(sub) + '</span>' + statusTag(p.st) + '</div>' +
+    '<span class="node">' + doneCount(p) + '/10</span>' +
+    '<span class="track">' + trackHTML(p) + '</span>' +
+    '<span class="date">' + esc(p.launch || '—') + '</span></div>';
+}
+
+function workbenchView(){
+  const h = new Date().getHours();
+  const hello = h < 6 ? '凌晨好' : h < 11 ? '早上好' : h < 13 ? '中午好' : h < 18 ? '下午好' : '晚上好';
+  const list = sortedProjects();
+  const shown = state.showAll ? list : list.slice(0, 5);
+  const np = PROJECTS.filter(function(p){ return p.st === '在研(NP)'; }).length;
+  const late = TASKS.filter(function(t){ return t.s === 'late'; }).length;
+  return '<div class="greet-row"><div>' +
+      '<h2>' + hello + '，刘思梦</h2>' +
+      '<p>今天是 2026 年 12 月 29 日 星期二 · 你名下有 <b>' + np + ' 个在研项目</b>，' + late + ' 个节点已超期</p>' +
+      '<div class="tip"><svg viewBox="0 0 24 24">' + ICONS.bulb + '</svg>工作累了就起来伸展一下腰背，劳逸结合哦</div>' +
+    '</div>' +
+    '<div class="greet-actions"><button class="btn-primary" data-go="timesheet"><svg viewBox="0 0 24 24">' + ICONS.plus + '</svg>工时填写</button></div></div>' +
+    kpiHTML() +
+    '<div class="grid">' +
+      '<div class="col-7 stack">' +
+        '<section class="card">' + cardHead('我的任务','研发 · 测试 · 节点待办', TASKS.length + ' 项') + taskHTML() + '</section>' +
+        '<section class="card">' + cardHead('我的项目','项目管理视角', '<a href="#/projects">共 ' + PROJECTS.length + ' 条</a>') +
+          shown.map(prowLite).join('') +
+          '<button class="more-btn" data-more="1">' + (state.showAll ? '收起，只看前 5 条' : '展开全部 ' + PROJECTS.length + ' 条') + '</button></section>' +
+      '</div>' +
+      '<div class="col-5 stack">' +
+        '<section class="card">' + cardHead('我的动态','与我相关','近 7 天') + timelineHTML() + '</section>' +
+        '<section class="card">' + cardHead('我的需求任务','需求管理系统','未完成 ' + REQUIREMENTS.open) + reqHTML() + '</section>' +
+      '</div>' +
+    '</div>' +
+    footHTML('我的项目 18 条来自多维表格真实记录，其余为 mock');
+}
+
+function footHTML(note){
+  return '<div class="foot"><span class="live">数据快照 2026-12-29</span>' +
+    '<span>数据源：飞书多维表格「所有项目汇总」</span><span>' + note + '</span></div>';
+}
+
+/* 项目库 */
+function projectCard(x){
+  const p = x.p, sp = p.sp || {};
+  const rows = [['品牌', sp.b], ['芯片', sp.cpu], ['内存', sp.ram], ['屏幕', sp.scr], ['电池', sp.bat]];
+  return '<article class="pcard"><div class="pc-h"><span class="nm">项目名：</span><b>' + esc(p.mk === p.n ? p.n : p.n) + '</b>' +
+      '<span class="tg purple">' + esc(sp.cat || '机型') + '</span></div>' +
+    '<div class="pc-body">' + rows.map(function(r){
+      const v = r[1];
+      return '<div class="pc-row"><span>' + r[0] + '</span><b' + (v && v !== '—' ? '' : ' class="dim"') + '>' + esc(v || '—') + '</b></div>';
+    }).join('') + '</div>' +
+    '<div class="pc-f"><span class="who"><i class="ava">刘</i>刘思梦</span>' +
+      '<button class="btn-primary sm" data-open="' + x.i + '">查看详情</button></div></article>';
+}
+
+function filterProjects(){
+  const q = state.q.trim().toLowerCase();
+  return PROJECTS.map(function(p,i){ return {p:p, i:i}; }).filter(function(x){
+    if(state.pf === 'np' && x.p.st !== '在研(NP)') return false;
+    if(state.pf === 'mp' && x.p.st !== '量产(MP)') return false;
+    if(!q) return true;
+    const sp = x.p.sp || {};
+    return (x.p.n + ' ' + x.p.mk + ' ' + (sp.b||'') + ' ' + (sp.cpu||'') + ' ' + x.p.node).toLowerCase().indexOf(q) > -1;
+  }).sort(function(a,b){ return (ts(a.p.launch)||0) - (ts(b.p.launch)||0); });
+}
+
+function projectsView(){
+  const list = filterProjects();
+  const body = state.view === 'list' ? projectTable(list) :
+    (list.length ? '<div class="pgrid">' + list.map(projectCard).join('') + '</div>' : emptyBlock('没有匹配的项目','换个关键词，或把状态切回「全部」。'));
+  return '<div class="pstrip"><h2>整机项目库（同步自多维表格），共 ' + PROJECTS.length + ' 个项目</h2>' +
+      '<div class="src">数据更新时间 09:23</div>' +
+      '<div class="acts"><button class="btn-primary" data-new="1"><svg viewBox="0 0 24 24">' + ICONS.plus + '</svg>新增整机项目</button></div></div>' +
+    '<div class="toolbar"><div class="tb-row">' +
+      '<input class="search" id="projSearch" placeholder="搜索项目名、品牌或芯片" value="' + esc(state.q) + '">' +
+      '<div class="chips" id="pfChips">' +
+        chip('all','全部', PROJECTS.length) +
+        chip('np','在研 NP', PROJECTS.filter(function(p){return p.st==='在研(NP)';}).length) +
+        chip('mp','量产 MP', PROJECTS.filter(function(p){return p.st==='量产(MP)';}).length) +
+      '</div>' +
+      '<div class="tb-right"><span style="font-size:11.5px;color:var(--faint)">共 ' + list.length + ' 个结果</span>' +
+      '<div class="seg-toggle">' +
+        '<button data-view="card" class="' + (state.view === 'card' ? 'on' : '') + '">卡片</button>' +
+        '<button data-view="list" class="' + (state.view === 'list' ? 'on' : '') + '">列表</button>' +
+      '</div></div>' +
+    '</div></div>' +
+    '<div id="plistWrap">' + body + '</div>' +
+    footHTML('卡片与列表为同一份数据的两种视图');
+}
+
+function chip(k, lb, c){
+  return '<button class="chip' + (state.pf === k ? ' on' : '') + '" data-chip="' + k + '">' + lb + '<span class="c">' + c + '</span></button>';
+}
+
+function projectTable(list){
+  if(!list.length) return emptyBlock('没有匹配的项目','换个关键词，或把状态切回「全部」。');
+  const rows = list.map(function(x){
+    const p = x.p, sp = p.sp || {};
+    return '<tr><td><a href="javascript:void(0)" data-open="' + x.i + '">' + esc(p.n) + '</a></td>' +
+      '<td>' + esc(p.mk) + '</td><td>' + esc(sp.b || '—') + '</td>' +
+      '<td class="mono">' + esc(sp.cpu || '—') + '</td><td class="mono">' + esc(sp.ram || '—') + '</td>' +
+      '<td>' + statusTag(p.st) + '</td><td>' + esc(p.node || '—') + '</td><td class="mono">' + mmdd(p.launch) + '</td></tr>';
+  }).join('');
+  return '<section class="card"><div class="tblwrap"><table class="tbl">' +
+    '<thead><tr><th>项目</th><th>市场</th><th>品牌</th><th>芯片</th><th>内存</th><th>状态</th><th>当前节点</th><th>上市</th></tr></thead>' +
+    '<tbody>' + rows + '</tbody></table></div></section>';
+}
+
+function emptyBlock(t, s){
+  return '<div class="planned"><h3>' + t + '</h3><p>' + s + '</p></div>';
+}
+
+/* 日办事项 */
+function todoStats(){
+  const done = TODOS.filter(function(t,i){ return state.todo[i]; }).length;
+  const high = TODOS.filter(function(t,i){ return t.pr === '高' && !state.todo[i]; }).length;
+  const late = TODOS.filter(function(t){ return t.late; }).length;
+  return '<div class="stats">' +
+    '<div class="stat p"><div class="sic"><svg viewBox="0 0 24 24">' + ICONS.list + '</svg></div><div><div class="stat-lb">今日事项</div><div class="stat-nv">' + pad(TODOS.length) + '</div></div><div class="stat-cap">按优先级排序</div></div>' +
+    '<div class="stat o"><div class="sic"><svg viewBox="0 0 24 24">' + ICONS.alert + '</svg></div><div><div class="stat-lb">高优待办</div><div class="stat-nv">' + pad(high) + '</div></div><div class="stat-cap">优先处理</div></div>' +
+    '<div class="stat o"><div class="sic"><svg viewBox="0 0 24 24">' + ICONS.clock + '</svg></div><div><div class="stat-lb">已超期</div><div class="stat-nv">' + pad(late) + '</div></div><div class="stat-cap">E2511 立项资料</div></div>' +
+    '<div class="stat g"><div class="sic"><svg viewBox="0 0 24 24">' + ICONS.check + '</svg></div><div><div class="stat-lb">已完成</div><div class="stat-nv">' + pad(done) + '</div></div><div class="stat-cap">今日可收口</div></div>' +
+  '</div>';
+}
+
+function todoView(){
+  const order = {'高':0, '中':1, '低':2};
+  const list = TODOS.map(function(t,i){ return {t:t, i:i}; })
+    .sort(function(a,b){ return (order[a.t.pr] - order[b.t.pr]) || (a.i - b.i); });
+  const sel = state.sel < TODOS.length ? state.sel : 0;
+  const cur = TODOS[sel];
+  const items = list.map(function(o, k){
+    const t = o.t, ok = !!state.todo[o.i];
+    const pr = t.pr === '高' ? 'red' : (t.pr === '中' ? 'orange' : 'gray');
+    return '<div class="li' + (o.i === sel ? ' on' : '') + '" data-sel="' + o.i + '">' +
+      '<span class="li-n">' + (k + 1) + '</span>' +
+      '<div class="li-main"><div class="li-t">' + esc(t.t) + '</div>' +
+      '<div class="li-m"><span class="tg ' + pr + '">' + t.pr + '</span><span>' + esc(t.p) + '</span>' +
+      '<span' + (t.late ? ' style="color:var(--orange)"' : '') + '>' + (t.late ? '超期' : '截止 ' + esc(t.due)) + '</span>' +
+      (ok ? '<span class="tg green">已完成</span>' : '') + '</div></div></div>';
+  }).join('');
+  const pr = cur.pr === '高' ? 'red' : (cur.pr === '中' ? 'orange' : 'gray');
+  const doneNow = !!state.todo[sel];
+  return '<div class="pstrip"><h2>日办事项 · 2026-12-29 周二</h2><p>共 ' + TODOS.length + ' 项，按优先级排序</p>' +
+      '<div class="src">数据更新于 09:23</div>' +
+      '<div class="acts"><button class="btn" data-new="1"><svg viewBox="0 0 24 24">' + ICONS.plus + '</svg>新增事项</button>' +
+      '<button class="btn" data-go="timesheet">工时填报</button></div></div>' +
+    todoStats() +
+    '<div class="split">' +
+      '<section class="lst"><div class="lst-h">事项列表<span class="r">' + (sel + 1) + ' / ' + TODOS.length + '</span></div>' +
+        '<div class="lst-b">' + items + '</div></section>' +
+      '<section class="detail">' +
+        '<div class="dt-h"><h3>' + esc(cur.t) + '</h3><span class="tg ' + pr + '">' + cur.pr + '优先级</span>' +
+          (cur.late ? '<span class="tg orange">已超期</span>' : '') +
+          (doneNow ? '<span class="tg green">已完成</span>' : '') +
+          '<div class="acts"><button class="btn" data-done="' + sel + '"><svg viewBox="0 0 24 24">' + ICONS.check + '</svg>' + (doneNow ? '取消完成' : '标记完成') + '</button>' +
+          '<button class="btn" data-postpone="1">顺延一天</button></div></div>' +
+        '<div class="dt-meta"><span class="person"><i class="ava" style="width:20px;height:20px;flex:0 0 20px;font-size:9px">刘</i>刘思梦</span>' +
+          '<span>项目 ' + esc(cur.p) + '</span><span>节点 ' + esc(cur.node) + '</span><span>截止 ' + esc(cur.due) + '</span></div>' +
+        '<div class="blk blue"><div class="blk-h">事项说明</div>' + esc(cur.note) + '</div>' +
+        '<div class="blk green"><div class="blk-h">关联进展<span class="tg green">进行中</span></div>' +
+          '<ul><li>12-28 资料已由采购与财务回传，等待合并</li><li>12-29 已与评审组确认，可当日提交</li></ul></div>' +
+        '<div class="blk orange"><div class="blk-h">风险与依赖<span class="tg orange">需关注</span></div>' +
+          '<ul><li>资料缺项会阻塞下周的评审会排期</li><li>如无法今日完成，建议顺延至 01-02 并同步上级</li></ul></div>' +
+      '</section></div>' +
+    footHTML('事项与勾选状态为本地 mock，接 API 后写回个人待办表');
+}
+
+/* 在研项目计划 / 状态 */
+function npEvents(){
+  const out = [];
+  PROJECTS.forEach(function(p){
+    if(p.st !== '在研(NP)') return;
+    p.d.forEach(function(dt, i){
+      if(!dt || dt <= TODAY) return;
+      out.push({dt:dt, node:NODE_LABELS[i], ni:i, p:p.n, left:diffDays(TODAY, dt)});
+    });
+  });
+  return out;
+}
+
+function npPlanView(){
+  const ev = npEvents();
+  const soon = ev.filter(function(e){ return e.left <= 14; }).length;
+  const np = PROJECTS.filter(function(p){ return p.st === '在研(NP)'; });
+  const totalNodes = np.reduce(function(a,p){ return a + p.d.length; }, 0);
+  const rows = np.map(function(p){
+    const done = doneCount(p);
+    const pct = Math.round(done / 10 * 100);
+    const nxt = firstFuture(p);
+    const nextTxt = nxt < 0 ? '全部完成' : (NODE_LABELS[nxt] + ' · ' + mmdd(p.d[nxt]));
+    const left = nxt < 0 ? null : diffDays(TODAY, p.d[nxt]);
+    const sub = p.mk !== p.n ? p.mk : ((p.sp.b || '') + ' · ' + p.cls);
+    return '<tr><td><span class="strong">' + esc(p.n) + '</span><div style="color:var(--faint);font-size:11px">' + esc(sub) + '</div></td>' +
+      '<td>' + esc(p.node || '—') + '</td><td class="mono">' + esc(p.launch || '—') + '</td>' +
+      '<td><div class="prog"><div class="bar"><i class="' + (pct >= 70 ? 'g' : '') + '" style="width:' + pct + '%"></i></div><span class="pv">' + done + '/10</span></div></td>' +
+      '<td>' + nextTxt + '</td>' +
+      '<td>' + (left === null ? '<span class="tg green">已排完</span>' : '<span class="tg ' + (left <= 14 ? 'orange' : 'gray') + '">剩 ' + left + ' 天</span>') + '</td></tr>';
+  }).join('');
+  return '<div class="pstrip"><h2>在研项目计划</h2><p>6 个在研项目，四大节点向下拆到里程碑</p>' +
+      '<div class="src">数据更新于 09:23</div>' +
+      '<div class="acts"><button class="btn" data-new="1"><svg viewBox="0 0 24 24">' + ICONS.ext + '</svg>导出模板</button>' +
+      '<button class="btn-primary" data-new="1"><svg viewBox="0 0 24 24">' + ICONS.plus + '</svg>新建计划</button></div></div>' +
+    '<div class="stats">' +
+      '<div class="stat p"><div class="sic"><svg viewBox="0 0 24 24">' + ICONS.calendar + '</svg></div><div><div class="stat-lb">在研项目</div><div class="stat-nv">' + pad(np.length) + '</div></div><div class="stat-cap">全部已建计划</div></div>' +
+      '<div class="stat"><div class="sic"><svg viewBox="0 0 24 24">' + ICONS.list + '</svg></div><div><div class="stat-lb">里程碑总数</div><div class="stat-nv">' + totalNodes + '</div></div><div class="stat-cap">10 个节点 × 6 项目</div></div>' +
+      '<div class="stat o"><div class="sic"><svg viewBox="0 0 24 24">' + ICONS.clock + '</svg></div><div><div class="stat-lb">14 天内节点</div><div class="stat-nv">' + pad(soon) + '</div></div><div class="stat-cap">需本周确认</div></div>' +
+      '<div class="stat g"><div class="sic"><svg viewBox="0 0 24 24">' + ICONS.check + '</svg></div><div><div class="stat-lb">已完成节点</div><div class="stat-nv">' + np.reduce(function(a,p){ return a + doneCount(p); }, 0) + '</div></div><div class="stat-cap">回填自日期字段</div></div>' +
+    '</div>' +
+    '<section class="card">' + cardHead('计划列表','我参与的在研项目', np.length + ' 个计划') +
+      '<div class="tblwrap"><table class="tbl"><thead><tr><th>项目</th><th>当前阶段</th><th>目标上市</th><th>节点进度</th><th>下一节点</th><th>倒计时</th></tr></thead>' +
+      '<tbody>' + rows + '</tbody></table></div></section>' +
+    footHTML('排程由 10 个里程碑日期字段算出，不单独维护');
+}
+
+function npStatusView(){
+  const list = NP_STATUS.filter(function(s){ return state.npF === 'all' ? true : s.risk === state.npF; });
+  const risk = NP_STATUS.filter(function(s){ return s.risk === '风险'; }).length;
+  const watch = NP_STATUS.filter(function(s){ return s.risk === '关注'; }).length;
+  const rows = list.map(function(s){
+    const p = PROJECTS[s.i];
+    return '<tr><td><span class="strong">' + esc(p.n) + '</span><div style="font-size:11px;color:var(--faint)">' + esc(p.mk) + ' · ' + esc(p.cls) + '</div></td>' +
+      '<td>' + esc((p.sp && p.sp.b) || '—') + '</td><td>' + esc(p.node || '—') + '</td>' +
+      '<td style="max-width:320px;color:var(--muted)">' + esc(s.note) + '</td>' +
+      '<td>' + riskTag(s.risk) + '</td><td class="mono">' + esc(p.launch || '—') + '</td></tr>';
+  }).join('');
+  return '<div class="pstrip"><h2>在研项目状态</h2><p>6 个在研项目的最新进展，摘要取自周报首行</p>' +
+      '<div class="src">数据更新于 09:23</div>' +
+      '<div class="acts"><button class="btn" data-new="1"><svg viewBox="0 0 24 24">' + ICONS.ext + '</svg>复制为邮件正文</button></div></div>' +
+    '<div class="stats">' +
+      '<div class="stat p"><div class="sic"><svg viewBox="0 0 24 24">' + ICONS.board + '</svg></div><div><div class="stat-lb">在研项目</div><div class="stat-nv">' + pad(NP_STATUS.length) + '</div></div><div class="stat-cap">全部在研</div></div>' +
+      '<div class="stat g"><div class="sic"><svg viewBox="0 0 24 24">' + ICONS.check + '</svg></div><div><div class="stat-lb">正常</div><div class="stat-nv">' + pad(NP_STATUS.length - risk - watch) + '</div></div><div class="stat-cap">按节点推进</div></div>' +
+      '<div class="stat o"><div class="sic"><svg viewBox="0 0 24 24">' + ICONS.clock + '</svg></div><div><div class="stat-lb">关注</div><div class="stat-nv">' + pad(watch) + '</div></div><div class="stat-cap">物料齐套偏紧</div></div>' +
+      '<div class="stat o"><div class="sic"><svg viewBox="0 0 24 24">' + ICONS.alert + '</svg></div><div><div class="stat-lb">风险</div><div class="stat-nv">' + pad(risk) + '</div></div><div class="stat-cap">立项资料超期</div></div>' +
+    '</div>' +
+    '<div class="toolbar"><div class="tb-row"><span class="tb-lab">风险</span><div class="chips" id="npChips">' +
+      ['all','正常','关注','风险'].map(function(k){
+        const c = k === 'all' ? NP_STATUS.length : NP_STATUS.filter(function(s){ return s.risk === k; }).length;
+        return '<button class="chip' + (state.npF === k ? ' on' : '') + '" data-npf="' + k + '">' + (k === 'all' ? '全部' : k) + '<span class="c">' + c + '</span></button>';
+      }).join('') + '</div></div></div>' +
+    '<section class="card">' + cardHead('项目进展','周报摘要 · 取最新一版', list.length + ' 个') +
+      '<div class="tblwrap"><table class="tbl"><thead><tr><th>项目</th><th>品牌</th><th>当前节点</th><th>进展摘要</th><th>风险</th><th>上市</th></tr></thead>' +
+      '<tbody>' + rows + '</tbody></table></div></section>' +
+    footHTML('摘要接入后取「当前状态」字段首行');
+}
+
+/* 消息 / 工时 / 文档 / 扩展 */
+function messagesView(){
+  const unread = MESSAGES.filter(function(m){ return m.unread; }).length;
+  const list = MESSAGES.filter(function(m){ return state.mf === 'unread' ? m.unread : true; });
+  const rows = list.map(function(m){
+    return '<div class="msg"><div class="msg-ic' + (m.warn ? ' warn' : '') + '"><svg viewBox="0 0 24 24">' + ICONS[m.ic] + '</svg></div>' +
+      '<div class="msg-main"><div class="msg-t">' + m.txt + '</div>' +
+      '<div class="msg-m"><span>' + m.type + '</span><span>' + m.tm + '</span></div></div>' +
+      (m.unread ? '<i class="unread" aria-label="未读"></i>' : '') + '</div>';
+  }).join('');
+  return '<div class="pstrip"><h2>消息中心</h2><p>节点提醒、审批与系统通知</p><div class="src">未读 ' + unread + ' 条</div></div>' +
+    '<div class="toolbar"><div class="tb-row"><span class="tb-lab">筛选</span><div class="chips">' +
+      '<button class="chip' + (state.mf === 'all' ? ' on' : '') + '" data-msg="all">全部<span class="c">' + MESSAGES.length + '</span></button>' +
+      '<button class="chip' + (state.mf === 'unread' ? ' on' : '') + '" data-msg="unread">未读<span class="c">' + unread + '</span></button>' +
+    '</div></div></div>' +
+    '<section class="card">' + (rows || emptyBlock('没有未读消息','切到「全部」可以看历史通知。')) + '</section>' +
+    footHTML('消息为占位，接入后由机器人推送 + 事件订阅产生');
+}
+
+function timesheetView(){
+  const rows = TIMESHEET.rows.map(function(r){
+    const pct = Math.round(r.v / TIMESHEET.total * 100);
+    return '<div class="bar-row"><span class="bl">' + esc(r.k) + '</span><div class="bar"><i style="width:' + pct + '%"></i></div><span class="bv">' + r.v + 'h</span></div>';
+  }).join('');
+  const detail = TIMESHEET.detail.map(function(d){
+    return '<tr><td class="mono">' + d.d + '</td><td class="strong">' + esc(d.p) + '</td><td class="mono">' + d.h + '</td><td>' + esc(d.w) + '</td></tr>';
+  }).join('');
+  return '<div class="pstrip"><h2>工时管理</h2><p>本周已填 38.5 小时，周五 18:00 截止</p><div class="src">W53</div>' +
+      '<div class="acts"><button class="btn-primary" data-new="1"><svg viewBox="0 0 24 24">' + ICONS.plus + '</svg>填写工时</button></div></div>' +
+    '<div class="stats">' +
+      '<div class="stat p"><div class="sic"><svg viewBox="0 0 24 24">' + ICONS.clock + '</svg></div><div><div class="stat-lb">本周工时</div><div class="stat-nv">38.5</div></div><div class="stat-cap">目标 40h</div></div>' +
+      '<div class="stat g"><div class="sic"><svg viewBox="0 0 24 24">' + ICONS.check + '</svg></div><div><div class="stat-lb">已填天数</div><div class="stat-nv">05</div></div><div class="stat-cap">缺周四半天</div></div>' +
+      '<div class="stat"><div class="sic"><svg viewBox="0 0 24 24">' + ICONS.layers + '</svg></div><div><div class="stat-lb">覆盖项目</div><div class="stat-nv">04</div></div><div class="stat-cap">V221 占 42%</div></div>' +
+      '<div class="stat o"><div class="sic"><svg viewBox="0 0 24 24">' + ICONS.alert + '</svg></div><div><div class="stat-lb">待补</div><div class="stat-nv">1.5</div></div><div class="stat-cap">小时</div></div>' +
+    '</div>' +
+    '<div class="grid"><section class="card col-5">' + cardHead('本周分布','按项目','38.5h') + '<div class="bars">' + rows + '</div></section>' +
+      '<section class="card col-7">' + cardHead('填报明细','最近 5 条') +
+      '<div class="tblwrap"><table class="tbl"><thead><tr><th>日期</th><th>项目</th><th>工时</th><th>工作内容</th></tr></thead><tbody>' + detail + '</tbody></table></div></section></div>' +
+    footHTML('工时需按日提交，逾期由系统提醒');
+}
+
+function docsView(){
+  const cards = DOCS.map(function(d){
+    return '<div class="doc"><div class="doc-ic"><svg viewBox="0 0 24 24"><path d="M6 3.5h7l5 5v12H6z"></path><path d="M13 3.5v5h5"></path></svg></div>' +
+      '<div class="doc-b"><b>' + esc(d.n) + '</b><small>' + esc(d.t) + ' · ' + esc(d.o) + ' 维护 · ' + d.up + '</small></div></div>';
+  }).join('');
+  return '<div class="pstrip"><h2>部门文档库</h2><p>规范、模板与口径文件</p><div class="src">共 ' + DOCS.length + ' 份</div>' +
+      '<div class="acts"><button class="btn-primary" data-new="1"><svg viewBox="0 0 24 24">' + ICONS.plus + '</svg>上传文档</button></div></div>' +
+    '<div class="docs">' + cards + '</div>' +
+    footHTML('接入云空间后可直接跳转原文');
+}
+
+function extView(){
+  return '<div class="pstrip"><h2>扩展能力</h2><p>预留给后续的系统集成</p><div class="src">规划中</div></div>' +
+    '<div class="planned"><span class="mark">PLANNED</span><h3>这一区先留空，等接口确定再填</h3>' +
+    '<p>门户目前是纯前端。以下能力需要后端配合，接入后按顺序开放：</p>' +
+    '<ul><li>单点登录：飞书 OAuth 换取用户身份，替代写死的「刘思梦」</li>' +
+    '<li>写回：节点日期、首单数量、当前状态按字段白名单回写多维表格</li>' +
+    '<li>消息推送：节点临近与延期通过机器人推送到群</li>' +
+    '<li>审批联动：立项与物料申请走飞书审批，结果回流到门户</li></ul></div>' +
+    footHTML('扩展项不参与本轮界面验收');
+}
+
+/* =========================================================
+   AI 导入与导出
+   ========================================================= */
+const AI_FILES = [];
+const AI_CHIPS = [
+  '导出 V221 状态和待办为 Excel',
+  '把在研项目风险导出成 Markdown',
+  '本周待办导出为 CSV',
+  'V221 现在到哪一步了',
+  '把这个项目导出成飞书云文档'
+];
+const AI_FEISHU_SAMPLE = [
+  '# 12-29 项目节点周会纪要',
+  '> 会议时间：2026-12-29 09:30 · 组织者：刘思梦 · 来源：飞书云文档',
+  '',
+  '## 一、节点调整',
+  '- V221：T0 试产推迟，T0 计划日期调整为 2027-01-08',
+  '- V221L：PR1 首单物料到料，PR1 调整为 2027-01-12',
+  '- E2511：立项评审重新排期，立项调整为 2026-12-26',
+  '',
+  '## 二、本周待办',
+  '- [ ] T102 量产版本复测排期同步给测试组，截止 2026-12-31',
+  '- [ ] ACE4P 上市首批交付确认，截止 2026-12-31',
+  '',
+  '## 三、结论',
+  '四个项目节点按上表调整，待办已在门户里派给对应负责人。'
+].join('\n');
+const AI_SAMPLE_NAME = '节点变更示例.csv';
+const AI_SAMPLE = [
+  '项目,节点,日期,备注',
+  'V221,T0,2027-01-08,T0 试产推迟一周',
+  'V221L,PR1,2027-01-12,PR1 首单物料到料',
+  'E2511,立项,2026-12-26,立项评审重新排期'
+].join('\n');
+
+function aiWelcomeMsg(){
+  return {r:'ai', t:'我是这条门户的数据助手，直接读写本页数据：' +
+    '<ul><li><b>导入</b>：把节点变更、晨会片段、表格导出文件拖到左侧；飞书文档可粘贴正文，我解析成字段变更，你确认后写回。</li>' +
+    '<li><b>导出</b>：说「导出 V221 状态和待办为 Excel」，我生成文件给你下载。</li></ul>' +
+    '<div class="sub">引擎在浏览器内运行，接后端模型后可覆盖 PDF、图片与 Excel。</div>'};
+}
+
+function aiMatchProject(s){
+  const t = String(s).toLowerCase();
+  let best = -1, len = 0;
+  PROJECTS.forEach(function(p, i){
+    const keys = [p.n];
+    if(p.mk && p.mk !== p.n) keys.push(p.mk);
+    keys.forEach(function(k){
+      const kk = String(k).toLowerCase();
+      if(kk.length < 2) return;
+      if(t.indexOf(kk) > -1 && kk.length > len){ best = i; len = kk.length; }
+    });
+  });
+  return best;
+}
+
+function aiNormDate(s){
+  const m1 = s.match(/(20\d{2})\s*[-\/.]\s*(\d{1,2})\s*[-\/.]\s*(\d{1,2})/);
+  if(m1) return m1[1] + '-' + pad(+m1[2]) + '-' + pad(+m1[3]);
+  const m2 = s.match(/(\d{1,2})\s*[-\/.]\s*(\d{1,2})/);
+  if(m2) return '2027-' + pad(+m2[1]) + '-' + pad(+m2[2]);
+  return null;
+}
+
+function aiParse(text, name){
+  const out = [];
+  const seen = {};
+  let ctxPid = -1;
+  String(text).split(/\r?\n/).forEach(function(raw){
+    const line = raw.trim();
+    if(!line) return;
+    if(/^(项目|project)\s*[,，\t]/i.test(line)) return;
+    if(/^#{1,6}\s/.test(line)) return;
+    const pid = aiMatchProject(line);
+    if(pid > -1) ctxPid = pid;
+    const low = line.toLowerCase();
+    let ni = -1;
+    NODE_LABELS.forEach(function(lb, k){ if(low.indexOf(lb.toLowerCase()) > -1) ni = k; });
+    const dt = aiNormDate(line);
+    if(pid > -1 && ni > -1 && dt){
+      const old = PROJECTS[pid].d[ni];
+      const key = pid + ':' + ni;
+      if(old !== dt && !seen[key]){
+        seen[key] = 1;
+        out.push({kind:'node', pid:pid, ni:ni, field:'节点 · ' + NODE_LABELS[ni], pname:PROJECTS[pid].n,
+          old:old || '', val:dt, conf:0.94, src:name});
+      }
+    }
+    if(/^[-*]\s*\[?\s?\]/.test(line) || /^(todo|待办)/i.test(line)){
+      const title = line.replace(/^[-*]\s*\[?\s?\]\s*/, '').replace(/^(todo|待办)[:：]?\s*/i, '')
+        .replace(/[，,;；]?\s*(截止|deadline|due)\s*[:：]?\s*20\d{2}[^\s]*.*$/i, '').trim();
+      const tp = pid > -1 ? pid : ctxPid;
+      if(title && title.length > 3 && tp > -1){
+        out.push({kind:'task', pid:tp, field:'新增待办', pname:PROJECTS[tp].n,
+          old:'', val:title, due:dt || TODAY, conf:0.82, src:name});
+      }
+    }
+  });
+  return out;
+}
+
+function aiHandleFile(file){
+  if(!file) return;
+  const ext = (file.name.split('.').pop() || '').toLowerCase();
+  const texty = /^(csv|txt|md|json|tsv)$/.test(ext);
+  state.aiFile = {name:file.name, size:file.size, ext:ext, status:'parsing', demo:!texty, proposals:[], applied:0};
+  state.aiPick = [];
+  render();
+  if(texty){
+    const fr = new FileReader();
+    fr.onload = function(){ aiFinalize(String(fr.result)); };
+    fr.onerror = function(){ state.aiFile.status = 'error'; render(); };
+    fr.readAsText(file, 'utf-8');
+  } else {
+    setTimeout(function(){ aiFinalize(AI_SAMPLE); }, 900);
+  }
+}
+
+function aiSample(){
+  state.aiFile = {name:AI_SAMPLE_NAME, size:AI_SAMPLE.length, ext:'csv', status:'parsing', demo:false, proposals:[], applied:0};
+  state.aiPick = [];
+  render();
+  setTimeout(function(){ aiFinalize(AI_SAMPLE); }, 650);
+}
+
+function aiFeishuDoc(useDemo){
+  const ta = document.getElementById('aiPaste');
+  const urlEl = document.getElementById('aiUrl');
+  const text = useDemo ? AI_FEISHU_SAMPLE : (ta ? ta.value : state.aiPaste);
+  const url = urlEl ? urlEl.value : state.aiUrl;
+  if(!useDemo && String(text || '').trim().length < 12){
+    toast('先把飞书文档正文粘贴进来，或点「用示例文档」');
+    return;
+  }
+  const idm = String(url || '').match(/\/(docx|docs|wiki|sheets)\/([A-Za-z0-9]{6,})/);
+  const label = idm ? '飞书云文档 · ' + idm[2].slice(0, 8) : (useDemo ? '飞书云文档 · 节点周会纪要' : '飞书云文档 · 粘贴正文');
+  state.aiFile = {name:label + '.md', size:String(text).length, ext:'doc', status:'parsing',
+    demo:!!useDemo, proposals:[], applied:0, from:'feishu'};
+  state.aiPick = [];
+  render();
+  setTimeout(function(){ aiFinalize(text); }, 620);
+}
+
+function aiFinalize(text){
+  const f = state.aiFile;
+  if(!f) return;
+  f.proposals = aiParse(text, f.name);
+  f.status = f.proposals.length ? 'parsed' : 'empty';
+  state.aiPick = f.proposals.map(function(){ return true; });
+  render();
+}
+
+function aiApply(){
+  const f = state.aiFile;
+  if(!f || !f.proposals.length) return;
+  const picks = f.proposals.filter(function(_, i){ return state.aiPick[i]; });
+  if(!picks.length){ toast('没有勾选任何变更'); return; }
+  picks.forEach(function(x){
+    if(x.kind === 'node'){ PROJECTS[x.pid].d[x.ni] = x.val; }
+    else if(x.kind === 'task'){ TASKS.unshift({t:x.val, p:x.pname, node:'—', due:x.due, s:'todo'}); }
+  });
+  f.applied = (f.applied || 0) + picks.length;
+  f.proposals = [];
+  f.status = 'applied';
+  state.aiPick = [];
+  toast('已写回 ' + picks.length + ' 条变更，门户数据已刷新');
+  render();
+}
+
+/* 数据集 */
+function aiDsProject(i){
+  const p = PROJECTS[i], sp = p.sp || {};
+  const overview = [
+    ['项目', p.n], ['市场', p.mk], ['品牌', sp.b || '—'], ['类别', p.cls],
+    ['状态', p.st], ['当前节点', p.node || '—'], ['节点进度', doneCount(p) + '/10'],
+    ['目标上市', p.launch || '—'], ['芯片 / 内存', (sp.cpu || '—') + ' / ' + (sp.ram || '—')],
+    ['屏幕 / 电池', (sp.scr || '—') + ' / ' + (sp.bat || '—')]
+  ];
+  const nodes = p.d.map(function(d, k){
+    return [NODE_LABELS[k], d || '—', d ? (d <= TODAY ? '已完成' : '未开始') : '未排期'];
+  });
+  const todos = TODOS.filter(function(t){ return t.p === p.n || t.p === p.mk; }).map(function(t){
+    return [t.t, t.pr, t.due, state.todo[TODOS.indexOf(t)] ? '已完成' : '未完成'];
+  });
+  return {title:p.n + ' 项目状态与待办', sections:[
+    {h:'项目概览', head:['字段','值'], rows:overview},
+    {h:'里程碑（10 个节点）', head:['节点','计划日期','状态'], rows:nodes},
+    {h:'关联待办', head:['事项','优先级','截止','状态'], rows:todos.length ? todos : [['暂无关联待办','—','—','—']]}
+  ]};
+}
+
+function aiDsTodos(){
+  const rows = TODOS.map(function(t, i){
+    return [i + 1, t.t, t.p, t.pr, t.due, t.late ? '已超期' : '正常',
+      state.todo[i] ? '已完成' : '未完成'];
+  });
+  return {title:'部门待办清单', sections:[
+    {h:'待办', head:['序号','事项','项目','优先级','截止','时效','状态'], rows:rows}
+  ]};
+}
+
+function aiDsNP(){
+  const rows = NP_STATUS.map(function(s){
+    const p = PROJECTS[s.i];
+    return [p.n, p.mk, (p.sp && p.sp.b) || '—', p.node || '—', s.risk, p.launch || '—', s.note];
+  });
+  return {title:'在研项目状态与风险', sections:[
+    {h:'在研项目', head:['项目','市场','品牌','当前节点','风险','上市','进展摘要'], rows:rows}
+  ]};
+}
+
+function aiDsAll(){
+  const rows = PROJECTS.map(function(p){
+    const sp = p.sp || {};
+    return [p.n, p.mk, sp.b || '—', p.st, p.node || '—', doneCount(p) + '/10', p.launch || '—'];
+  });
+  return {title:'项目库全量清单', sections:[
+    {h:'项目', head:['项目','市场','品牌','状态','当前节点','进度','上市'], rows:rows}
+  ]};
+}
+
+function aiPickExt(low){
+  const feishu = /飞书|feishu|lark|云文档|多维/.test(low);
+  if(feishu && /表格|sheet|多维|base|bitable/.test(low)) return 'csv';
+  if(feishu) return 'fmd';
+  if(/xlsx|excel|xls|表格|工作簿/.test(low)) return 'xls';
+  if(/markdown|\.md|md格式|md文件/.test(low)) return 'md';
+  if(/json/.test(low)) return 'json';
+  if(/txt|纯文本|文本文件/.test(low)) return 'txt';
+  return 'csv';
+}
+
+function aiFmt(ds, ext){
+  const secs = ds.sections;
+  if(ext === 'json') return JSON.stringify({title:ds.title, generated:TODAY, sections:secs}, null, 2);
+  if(ext === 'md' || ext === 'fmd'){
+    const head = ext === 'fmd'
+      ? '# ' + ds.title + '\n\n> 部门门户生成 · ' + TODAY + ' · 可在飞书云文档「导入」中直接选 Markdown，表格自动转成飞书表格块\n\n'
+      : '# ' + ds.title + '\n\n> 部门门户 AI 助手生成 · ' + TODAY + '\n\n';
+    return head + secs.map(function(sec){
+      return '## ' + sec.h + '\n\n| ' + sec.head.join(' | ') + ' |\n|' + sec.head.map(function(){ return '---'; }).join('|') + '|\n' +
+        sec.rows.map(function(r){
+          return '| ' + r.map(function(c){ return String(c == null ? '' : c).replace(/\|/g, '/'); }).join(' | ') + ' |';
+        }).join('\n');
+    }).join('\n\n') + '\n';
+  }
+  if(ext === 'txt'){
+    return ds.title + '（' + TODAY + '）\n\n' + secs.map(function(sec){
+      return '【' + sec.h + '】\n' + sec.rows.map(function(r){ return r.join('  |  '); }).join('\n');
+    }).join('\n\n');
+  }
+  if(ext === 'csv'){
+    return '\uFEFF' + secs.map(function(sec){
+      return sec.h + '\n' + sec.head.join(',') + '\n' + sec.rows.map(function(r){
+        return r.map(function(c){
+          const v = String(c == null ? '' : c);
+          return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v;
+        }).join(',');
+      }).join('\n');
+    }).join('\n\n');
+  }
+  return '<html><head><meta charset="utf-8"></head><body>' +
+    '<h2>' + esc(ds.title) + '</h2><p>' + TODAY + ' · 部门门户导出</p>' +
+    secs.map(function(sec){
+      return '<h3>' + esc(sec.h) + '</h3><table border="1" cellspacing="0" cellpadding="4"><tr>' +
+        sec.head.map(function(h){ return '<th>' + esc(h) + '</th>'; }).join('') + '</tr>' +
+        sec.rows.map(function(r){
+          return '<tr>' + r.map(function(c){ return '<td>' + esc(c == null ? '' : c) + '</td>'; }).join('') + '</tr>';
+        }).join('') + '</table>';
+    }).join('') + '</body></html>';
+}
+
+function aiAddFile(name, content, mime, rows){
+  AI_FILES.push({name:name, content:content, mime:mime, rows:rows});
+  return AI_FILES.length - 1;
+}
+
+function aiDownload(i){
+  const f = AI_FILES[i];
+  if(!f) return;
+  const blob = new Blob([f.content], {type:f.mime + ';charset=utf-8'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = f.name;
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(url); }, 4000);
+  toast('已开始下载 ' + f.name);
+}
+
+/* 对话回复 */
+function aiEmit(ds, ext){
+  const real = ext === 'fmd' ? 'md' : ext;
+  const mime = real === 'xls' ? 'application/vnd.ms-excel'
+    : real === 'json' ? 'application/json'
+    : real === 'md' ? 'text/markdown' : 'text/' + real;
+  const suffix = ext === 'fmd' ? '_飞书文档' : '';
+  const fname = ds.title.replace(/[\s\/]+/g, '') + suffix + '_' + TODAY.replace(/-/g, '') + '.' + real;
+  const rows = ds.sections.reduce(function(a, s){ return a + s.rows.length; }, 0);
+  return aiAddFile(fname, aiFmt(ds, ext), mime, rows);
+}
+
+function aiCopy(text){
+  try{
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.setAttribute('readonly', '');
+    ta.style.cssText = 'position:fixed;top:-1000px;left:-1000px;opacity:0';
+    document.body.appendChild(ta);
+    ta.select();
+    let ok = false;
+    try{ ok = document.execCommand('copy'); }catch(e){ ok = false; }
+    document.body.removeChild(ta);
+    if(!ok && navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text);
+    return true;
+  }catch(e){ return false; }
+}
+
+function aiExport(kind){
+  let ds, ext;
+  if(kind === 'project'){
+    const sel = document.getElementById('aiProj');
+    const i = sel ? parseInt(sel.value, 10) : state.aiProj;
+    state.aiProj = i || 0;
+    ds = aiDsProject(state.aiProj);
+    ext = 'xls';
+  } else if(kind === 'todos'){ ds = aiDsTodos(); ext = 'csv'; }
+  else if(kind === 'np'){ ds = aiDsNP(); ext = 'md'; }
+  else if(kind === 'all'){ ds = aiDsAll(); ext = 'json'; }
+  else if(kind === 'feishu-doc'){ ds = aiDsProject(state.aiProj); ext = 'fmd'; }
+  else if(kind === 'feishu-sheet'){ ds = aiDsProject(state.aiProj); ext = 'csv'; }
+  else if(kind === 'copy-md'){
+    const p = aiDsProject(state.aiProj);
+    const txt = aiFmt(p, 'fmd');
+    const ok = aiCopy(txt);
+    state.aiMsgs.push({r:'ai', t: ok
+      ? '已把 <b>' + esc(p.title) + '</b> 的飞书版正文复制到剪贴板，去飞书云文档里新建一篇直接粘贴即可（表格会保留）。'
+      : '复制被浏览器拦下了，改用「飞书文档 · Markdown」下载文件，再在飞书里「导入」也一样。'});
+    state.aiTyping = false;
+    render();
+    toast(ok ? '已复制飞书正文' : '复制失败，请改用下载');
+    return;
+  }
+  const idx = aiEmit(ds, ext);
+  const rows = ds.sections.reduce(function(a, s){ return a + s.rows.length; }, 0);
+  const note = ext === 'fmd'
+    ? '（飞书云文档版 Markdown，' + rows + ' 行）在飞书里「新建 → 导入 → 选 Markdown」即可，表格会转成飞书表格块。'
+    : '（' + ext.toUpperCase() + '，' + rows + ' 行），点下载即可保存。';
+  state.aiMsgs.push({r:'ai', t:'按模板生成了 <b>' + esc(ds.title) + '</b>' + note, file:idx});
+  state.aiTyping = false;
+  render();
+  toast('已生成 ' + ds.title);
+}
+
+function aiReply(q){
+  const t = q.trim();
+  const low = t.toLowerCase();
+  const pi = aiMatchProject(t);
+  const wantsFile = /(导出|下载|生成|输出|发我|给我|保存|做成|整理成|转成)/.test(t);
+
+  if(wantsFile){
+    let ds;
+    if(pi > -1) ds = aiDsProject(pi);
+    else if(/待办|任务|todo/.test(low)) ds = aiDsTodos();
+    else if(/在研|风险|状态|进展/.test(low)) ds = aiDsNP();
+    else ds = aiDsAll();
+    const ext = aiPickExt(low);
+    const idx = aiEmit(ds, ext);
+    const rows = ds.sections.reduce(function(a, s){ return a + s.rows.length; }, 0);
+    return {r:'ai', t:'已生成 <b>' + esc(ds.title) + '</b>，含 ' + ds.sections.map(function(s){ return esc(s.h); }).join(' / ') +
+      ' 共 ' + rows + ' 行。<br>' + (ext === 'xls' ? 'Excel 兼容表格，可直接双击打开。'
+        : ext === 'fmd' ? '飞书云文档版 Markdown：在飞书里「新建 → 导入 → Markdown」即可保留表格；也可直接在飞书文档里粘贴。'
+        : ext.toUpperCase() + ' 文件已就绪。'), file:idx};
+  }
+
+  if(/(能做什么|帮助|怎么用|help|你会)/.test(t)){
+    return {r:'ai', t:'我现在能做三类事：<ul>' +
+      '<li><b>解析入库</b>：csv / txt / md / json 拖进来，识别项目、节点、日期，生成可勾选的变更单</li>' +
+      '<li><b>生成文件</b>：说清「对象 + 内容 + 格式」，我出 CSV / Excel / Markdown / JSON / TXT 给你下载</li>' +
+      '<li><b>读数据</b>：问某个项目到哪一步、谁延期、风险几条，我按门户里的数据回答</li></ul>'};
+  }
+
+  if(/(延期|超期|逾期)/.test(t)){
+    const late = TASKS.filter(function(x){ return x.s === 'late'; });
+    const risk = NP_STATUS.filter(function(s){ return s.risk === '风险'; });
+    return {r:'ai', t:'当前有 <b>' + late.length + '</b> 项延期、<b>' + risk.length + '</b> 个项目标记风险：' +
+      '<ul>' + late.map(function(x){ return '<li>' + esc(x.t) + '（' + esc(x.p) + '，计划 ' + mmdd(x.due) + '）</li>'; }).join('') +
+      risk.map(function(s){ const p = PROJECTS[s.i]; return '<li>' + esc(p.n) + '：' + esc(s.note) + '</li>'; }).join('') +
+      '</ul>需要我把它们导成清单吗？说「导出延期清单为 CSV」即可。'};
+  }
+
+  if(/(待办|任务)/.test(t) && pi < 0){
+    const open = TODOS.filter(function(x, i){ return !state.todo[i]; });
+    return {r:'ai', t:'待办共 <b>' + TODOS.length + '</b> 项，其中未完成 <b>' + open.length + '</b> 项：<ul>' +
+      open.slice(0, 3).map(function(x){ return '<li>' + esc(x.t) + '（' + x.pr + '优先级，截止 ' + x.due + '）</li>'; }).join('') +
+      '</ul>' + (open.length > 3 ? '还有 ' + (open.length - 3) + ' 项，可以导出完整清单。' : '')};
+  }
+
+  if(pi > -1){
+    const p = PROJECTS[pi];
+    const nxt = firstFuture(p);
+    const todo = TODOS.filter(function(x){ return x.p === p.n || x.p === p.mk; });
+    return {r:'ai', t:'<b>' + esc(p.n) + '</b>（' + esc(p.mk) + '，' + esc(p.st) + '）当前在 <b>' + esc(p.node || '—') + '</b>，' +
+      '节点进度 ' + doneCount(p) + '/10，目标上市 ' + esc(p.launch || '—') + '。' +
+      (nxt > -1 ? '<br>下一节点：' + NODE_LABELS[nxt] + ' · ' + p.d[nxt] + '（剩 ' + diffDays(TODAY, p.d[nxt]) + ' 天）。' : '') +
+      (todo.length ? '<br>关联待办 ' + todo.length + ' 项，最近一项是「' + esc(todo[0].t) + '」。' : '<br>当前没有关联待办。')};
+  }
+
+  if(/(多少|几个|统计|总数)/.test(t)){
+    const np = PROJECTS.filter(function(p){ return p.st === '在研(NP)'; }).length;
+    return {r:'ai', t:'门户里共 <b>' + PROJECTS.length + '</b> 条项目记录，其中在研 ' + np + ' 条、量产 ' +
+      PROJECTS.filter(function(p){ return p.st === '量产(MP)'; }).length + ' 条；节点 14 天内到期 ' +
+      npEvents().filter(function(e){ return e.left <= 14; }).length + ' 个。'};
+  }
+
+  return {r:'ai', t:'这句我还没接上。可以试试：<ul>' +
+    '<li>「导出 V221 状态和待办为 Excel」</li>' +
+    '<li>「把在研项目风险导出成 Markdown」</li>' +
+    '<li>「V221 现在到哪一步了」</li></ul>'};
+}
+
+function aiSend(){
+  const q = (state.draft || '').trim();
+  if(!q) return;
+  state.draft = '';
+  state.aiMsgs.push({r:'me', t:q});
+  state.aiTyping = true;
+  render();
+  setTimeout(function(){
+    const m = aiReply(q);
+    state.aiTyping = false;
+    state.aiMsgs.push(m);
+    render();
+  }, 520);
+}
+
+/* 视图 */
+function aiStepsHTML(f){
+  const order = ['读取文件', '识别字段', '确认变更', '写回数据'];
+  let stage = 0;
+  if(f.status === 'parsing') stage = 1;
+  else if(f.status === 'parsed' || f.status === 'empty' || f.status === 'error') stage = 2;
+  else if(f.status === 'applied') stage = 4;
+  return '<div class="steps">' + order.map(function(lb, i){
+    const cls = i < stage ? 'done' : (i === stage ? 'on' : '');
+    return '<div class="step ' + cls + '"><i>' + (i < stage ? '✓' : (i + 1)) + '</i>' + lb + '</div>';
+  }).join('') + '</div>';
+}
+
+function aiDiffHTML(f){
+  if(f.status === 'parsing') return '<div class="note"><svg viewBox="0 0 24 24">' + ICONS.clock + '</svg>正在解析文件，识别项目、节点与日期…</div>';
+  if(f.status === 'empty') return '<div class="note warn"><svg viewBox="0 0 24 24">' + ICONS.alert + '</svg>没识别到可写回的字段。文件里带上「型号 + 节点名 + 日期」再试，例如：V221 T0 2027-01-08。</div>';
+  if(f.status === 'applied') return '<div class="note"><svg viewBox="0 0 24 24">' + ICONS.check + '</svg>本次已写回 ' + f.applied + ' 条变更，项目库、在研计划、工作台 KPI 都已同步刷新。继续拖入新文件即可覆盖。</div>';
+  if(f.status === 'error') return '<div class="note warn"><svg viewBox="0 0 24 24">' + ICONS.alert + '</svg>文件读取失败，换一个 UTF-8 编码的文本文件再试。</div>';
+  const rows = f.proposals.map(function(x, i){
+    const conf = Math.round(x.conf * 100);
+    return '<tr><td><input type="checkbox" class="cb" data-pick="' + i + '"' + (state.aiPick[i] ? ' checked' : '') + ' aria-label="选择该变更"></td>' +
+      '<td><span class="strong">' + esc(x.pname) + '</span></td>' +
+      '<td>' + esc(x.field) + '</td>' +
+      '<td>' + (x.old ? '<span class="old">' + esc(x.old) + '</span>' : '<span class="old">空</span>') + '</td>' +
+      '<td><span class="new">' + esc(x.val) + '</span></td>' +
+      '<td><span class="tg ' + (conf >= 90 ? 'green' : 'orange') + '">' + conf + '%</span></td></tr>';
+  }).join('');
+  const picked = f.proposals.filter(function(_, i){ return state.aiPick[i]; }).length;
+  return '<div class="diff"><div class="diff-h">变更预览<span class="r">勾选后写回，未勾选的不动</span></div>' +
+    '<div class="tblwrap"><table class="tbl"><thead><tr><th></th><th>项目</th><th>字段</th><th>原值</th><th>新值</th><th>置信度</th></tr></thead>' +
+    '<tbody>' + rows + '</tbody></table></div></div>' +
+    '<div class="imp-acts"><button class="btn-primary" data-apply="1">应用 ' + picked + ' 条到门户</button>' +
+    '<button class="btn" data-import-reset="1">取消</button>' +
+    '<span style="font-size:11px;color:var(--faint);align-self:center">写回只改门户内存数据，不动多维表格</span></div>';
+}
+
+function aiImportCard(){
+  const f = state.aiFile;
+  let body;
+  if(f){
+    body = '<div class="file-bar"><span class="tg ' + (f.status === 'applied' ? 'green' : 'blue') + '">' +
+        (f.from === 'feishu' ? '飞书文档' : (f.demo ? '示例解析' : (f.ext || 'file').toUpperCase())) + '</span>' +
+      '<span class="fn">' + esc(f.name) + '</span>' +
+      '<span style="color:var(--faint)">' + (f.size > 1024 ? Math.round(f.size / 1024) + ' KB' : f.size + ' B') + '</span>' +
+      '<span class="fx"><button class="btn sm" data-import-reset="1">换一份</button></span></div>' +
+      aiStepsHTML(f) + aiDiffHTML(f) +
+      (f.from === 'feishu'
+        ? (f.demo
+          ? '<div class="note warn"><svg viewBox="0 0 24 24">' + ICONS.alert + '</svg>这是内置示例纪要，用来演示飞书文档的解析效果；换成你粘进来的正文，识别的就是你的文档。</div>'
+          : '')
+        : (f.demo ? '<div class="note warn"><svg viewBox="0 0 24 24">' + ICONS.alert + '</svg>该格式是二进制/版式文件，浏览器本地读不出内容，这里用示例条目演示解析效果；接后端后由模型抽字段。</div>' : ''));
+  } else if(state.aiTab === 'feishu'){
+    body = '<div class="imptabs">' +
+        '<button class="imptab" data-aitab="file"><svg viewBox="0 0 24 24">' + ICONS.upload + '</svg>本地文件</button>' +
+        '<button class="imptab on" data-aitab="feishu"><svg viewBox="0 0 24 24">' + ICONS.doc + '</svg>飞书云文档</button>' +
+      '</div>' +
+      '<div class="fs-row"><span class="fi"><svg viewBox="0 0 24 24">' + ICONS.link + '</svg></span>' +
+        '<input id="aiUrl" type="text" placeholder="粘贴飞书文档链接，如 https://xxx.feishu.cn/docx/xxxxxxxx" value="' + esc(state.aiUrl) + '"></div>' +
+      '<div class="fs-paste"><div class="ph"><span>文档正文（在飞书里 Ctrl+A 全选复制，粘贴到此）</span><span>支持标题 / 列表 / 表格</span></div>' +
+        '<textarea id="aiPaste" placeholder="例如：&#10;## 一、节点调整&#10;- V221：T0 计划日期调整为 2027-01-08&#10;- [ ] T102 量产复测排期同步测试组，截止 2026-12-31">' + esc(state.aiPaste) + '</textarea></div>' +
+      '<div class="imp-acts"><button class="btn-primary" data-feishu="1"><svg viewBox="0 0 24 24">' + ICONS.spark + '</svg>解析文档</button>' +
+        '<button class="btn" data-feishu-sample="1">用示例文档</button>' +
+        '<span style="font-size:11px;color:var(--faint);align-self:center">识别项目 / 节点 / 日期 / 待办，逐条预览后写回</span></div>' +
+      '<div class="note"><svg viewBox="0 0 24 24">' + ICONS.info + '</svg>飞书文档不能跨域直读，所以走「正文粘贴」这条路：内容不出浏览器。接后端（应用凭据 + 文档 API）后可只填链接。</div>';
+  } else {
+    body = '<div class="imptabs">' +
+        '<button class="imptab on" data-aitab="file"><svg viewBox="0 0 24 24">' + ICONS.upload + '</svg>本地文件</button>' +
+        '<button class="imptab" data-aitab="feishu"><svg viewBox="0 0 24 24">' + ICONS.doc + '</svg>飞书云文档</button>' +
+      '</div>' +
+      '<div class="drop" id="aiDrop">' +
+        '<div class="drop-ic"><svg viewBox="0 0 24 24">' + ICONS.upload + '</svg></div>' +
+        '<div class="drop-t"><b>把文件拖到这里，或点击选择</b>' +
+          '<small>csv / txt / md / json 可直接解析；docx、xlsx、pdf、图片走示例流程（真实解析需后端）</small></div>' +
+        '<div class="drop-act"><label class="btn" for="aiFile"><svg viewBox="0 0 24 24">' + ICONS.upload + '</svg>选择文件</label>' +
+        '<button class="btn" data-sample="1">用示例文件</button></div></div>' +
+        '<input type="file" id="aiFile" accept=".csv,.txt,.md,.json,.tsv,.docx,.xlsx,.xls,.pdf,.png,.jpg,.jpeg" style="display:none">';
+  }
+  const tags = f ? (f.status === 'applied' ? '已写回' : '待确认') : '未开始';
+  return '<section class="card ai-import">' +
+    cardHead('① 导入文件', '文件 / 飞书文档 → 字段变更 → 写回', tags) +
+    body +
+    '<div class="note"><svg viewBox="0 0 24 24">' + ICONS.info + '</svg>所有解析都在浏览器内完成，不上传文件；写回只影响当前页面数据，刷新即回快照。</div>' +
+  '</section>';
+}
+
+function aiRulesCard(){
+  const items = [
+    ['识别项目', '按型号、市场名匹配，取最长命中，例如 <code>V221</code> / <code>ACE4P</code> / <code>ECHO3</code>'],
+    ['识别节点', '匹配 10 个里程碑词：概念启动、产品启动、立项、投模、T0、PR1、QR1、MQR、MP、上市'],
+    ['识别日期', '支持 <code>2027-01-08</code>、<code>2027/1/8</code>、<code>01-08</code>，缺年份按 2027 处理'],
+    ['飞书文档', '按行读，跳过 <code>#</code> 标题行；<code>- [ ]</code> 待办归到上一段出现的项目'],
+    ['写回范围', '只改节点日期与待办；不覆盖状态、品牌等字段，避免误伤人工维护的数据']
+  ];
+  return '<section class="card">' + cardHead('② 解析规则', '本页按固定规则解析，结果可逐条勾选') +
+    '<div class="rules">' + items.map(function(x){
+      return '<div class="rule"><span class="k">' + x[0] + '</span><span class="v">' + x[1] + '</span></div>';
+    }).join('') + '</div>' +
+  '</section>';
+}
+
+function aiMsgsHTML(){
+  return state.aiMsgs.map(function(m){
+    if(m.r === 'me') return '<div class="bub me">' + esc(m.t) + '</div>';
+    let h = '<div class="bub ai">' + m.t;
+    if(typeof m.file === 'number'){
+      const f = AI_FILES[m.file];
+      if(f){
+        h += '<div class="fcard"><span class="ic"><svg viewBox="0 0 24 24"><path d="M6 3.5h7l5 5v12H6z"></path><path d="M13 3.5v5h5"></path></svg></span>' +
+          '<span class="fb"><b>' + esc(f.name) + '</b><small>' + f.rows + ' 行 · ' + Math.max(1, Math.round(f.content.length / 1024)) + ' KB</small></span>' +
+          '<button class="dl" data-dl="' + m.file + '"><svg viewBox="0 0 24 24">' + ICONS.dl + '</svg>下载</button></div>';
+      }
+    }
+    return h + '</div>';
+  }).join('');
+}
+
+function aiChatCard(){
+  return '<aside class="chat">' +
+    '<div class="chat-h"><span class="av">AI</span><b>数据助手</b><span class="dot" title="在线"></span>' +
+      '<button class="clr" data-clear-chat="1">清空</button></div>' +
+    '<div class="chat-b" id="chatB">' + aiMsgsHTML() +
+      (state.aiTyping ? '<div class="typing"><i></i><i></i><i></i></div>' : '') + '</div>' +
+    '<div class="qchips">' + AI_CHIPS.map(function(c){
+      return '<button class="qchip" data-qchip="' + esc(c) + '">' + esc(c) + '</button>';
+    }).join('') + '</div>' +
+    '<div class="composer"><textarea id="aiInput" rows="1" placeholder="例如：导出 V221 状态和待办为 Excel">' + esc(state.draft || '') + '</textarea>' +
+      '<button class="send" data-send="1" aria-label="发送"><svg viewBox="0 0 24 24">' + ICONS.send + '</svg></button></div>' +
+  '</aside>';
+}
+
+function aiExportCard(){
+  const opts = PROJECTS.map(function(p, i){
+    return '<option value="' + i + '"' + (i === state.aiProj ? ' selected' : '') + '>' + esc(p.n + (p.mk !== p.n ? ' · ' + p.mk : '')) + '</option>';
+  }).join('');
+  return '<section class="card">' + cardHead('③ 常用导出', '选好对象直接出文件', '7 个模板') +
+    '<div class="exp-row"><select class="ai-sel" id="aiProj" aria-label="选择项目">' + opts + '</select>' +
+      '<button class="btn-primary" data-export="project"><svg viewBox="0 0 24 24">' + ICONS.dl + '</svg>项目状态包（Excel）</button>' +
+    '</div>' +
+    '<div class="exp-grid">' +
+      '<button class="exp" data-export="todos"><svg viewBox="0 0 24 24">' + ICONS.dl + '</svg>待办清单 · CSV</button>' +
+      '<button class="exp" data-export="np"><svg viewBox="0 0 24 24">' + ICONS.dl + '</svg>在研风险 · Markdown</button>' +
+      '<button class="exp" data-export="all"><svg viewBox="0 0 24 24">' + ICONS.dl + '</svg>全量项目 · JSON</button>' +
+    '</div>' +
+    '<div class="exp-sep">飞书云文档</div>' +
+    '<div class="exp-grid">' +
+      '<button class="exp fs" data-export="feishu-doc"><svg viewBox="0 0 24 24">' + ICONS.doc + '</svg>飞书文档 · Markdown</button>' +
+      '<button class="exp fs" data-export="feishu-sheet"><svg viewBox="0 0 24 24">' + ICONS.dl + '</svg>飞书多维表格 · CSV</button>' +
+      '<button class="exp fs" data-export="copy-md"><svg viewBox="0 0 24 24">' + ICONS.doc + '</svg>复制正文</button>' +
+    '</div>' +
+    '<div class="note"><svg viewBox="0 0 24 24">' + ICONS.info + '</svg>文件在浏览器里现生成，不经过服务器。飞书：云文档走「导入 Markdown / 粘贴正文」，多维表格走「导入 CSV」；自动写进飞书需应用凭据。右侧也能直接说，例如「导出 V221 为飞书文档」。</div>' +
+  '</section>';
+}
+
+function aiView(){
+  return '<div class="pstrip"><h2>AI 导入与导出</h2><p>文件进、数据出：解析结果先预览，确认后写回门户</p>' +
+      '<div class="src">本地引擎 · 可切后端模型</div></div>' +
+    '<div class="ai-shell"><div class="ai-main">' + aiImportCard() + aiRulesCard() + aiExportCard() + '</div>' + aiChatCard() + '</div>' +
+    footHTML('导入改动仅作用于本页内存；导出文件由浏览器本地生成');
+}
+
+function bindAi(){
+  const inp = document.getElementById('aiInput');
+  if(inp && !inp.dataset.bound){
+    inp.dataset.bound = '1';
+    inp.addEventListener('input', function(){
+      state.draft = inp.value;
+      inp.style.height = 'auto';
+      inp.style.height = Math.min(96, inp.scrollHeight) + 'px';
+    });
+    inp.addEventListener('keydown', function(e){
+      if(e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); aiSend(); }
+    });
+  }
+  const fi = document.getElementById('aiFile');
+  if(fi && !fi.dataset.bound){
+    fi.dataset.bound = '1';
+    fi.addEventListener('change', function(){
+      if(fi.files && fi.files[0]) aiHandleFile(fi.files[0]);
+    });
+  }
+  const drop = document.getElementById('aiDrop');
+  if(drop && !drop.dataset.bound){
+    drop.dataset.bound = '1';
+    drop.addEventListener('dragover', function(e){ e.preventDefault(); drop.classList.add('hot'); });
+    drop.addEventListener('dragleave', function(){ drop.classList.remove('hot'); });
+    drop.addEventListener('drop', function(e){
+      e.preventDefault();
+      drop.classList.remove('hot');
+      const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+      if(f) aiHandleFile(f);
+    });
+  }
+}
+
+/* 项目详情弹窗 */
+function openProject(i){
+  const p = PROJECTS[i];
+  if(!p) return;
+  const sp = p.sp || {};
+  const kv = [
+    ['品牌 / 类别', (sp.b || '—') + ' · ' + (sp.cat || '—')],
+    ['芯片', sp.cpu || '—'], ['内存', sp.ram || '—'], ['屏幕', sp.scr || '—'],
+    ['电池', sp.bat || '—'], ['主板', sp.mb || '—'],
+    ['量级档位', p.tier || '—'], ['当前节点', p.node || '—']
+  ].map(function(x){ return '<div><span>' + x[0] + '</span>' + esc(x[1]) + '</div>'; }).join('');
+  const cur = firstFuture(p);
+  const nodes = p.d.map(function(dt, k){
+    const cls = dt && dt <= TODAY ? 'done' : (k === cur ? 'cur' : '');
+    return '<div class="nd ' + cls + '"><b>' + NODE_LABELS[k] + '</b>' + (dt ? mmdd(dt) : '—') + '</div>';
+  }).join('');
+  document.getElementById('mpanel').innerHTML =
+    '<div class="mh"><h3>' + esc(p.n) + ' · ' + esc(p.mk) + '</h3>' + statusTag(p.st) +
+      '<button class="x" data-close="1" aria-label="关闭"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">' + ICONS.close + '</svg></button></div>' +
+    '<div class="mb"><div class="kv">' + kv + '</div>' +
+      '<div style="margin:16px 0 6px;font-size:12.5px;font-weight:600">节点轨道</div>' +
+      '<div class="nodes">' + nodes + '</div>' +
+      '<div class="blk blue" style="margin-top:14px"><div class="blk-h">项目说明</div>' +
+        '类别 ' + esc(p.cls) + '，量级 ' + esc(p.tier) + '，计划上市 ' + esc(p.launch || '—') + '。当前节点「' + esc(p.node || '—') + '」，进度 ' + doneCount(p) + '/10。</div>' +
+      '<div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap">' +
+        '<button class="btn" data-close="1">关闭</button>' +
+      '</div></div>';
+  document.getElementById('modal').classList.add('on');
+}
+
+function closeModal(){
+  document.getElementById('modal').classList.remove('on');
+  document.getElementById('mpanel').innerHTML = '';
+}
+
+let toastTimer = null;
+function toast(msg){
+  const el = document.getElementById('toast');
+  el.textContent = msg;
+  el.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(function(){ el.classList.remove('on'); }, 2200);
+}
+
+/* 路由与交互 */
+
+/* ================= 领导视图：团队维度数据 ================= */
+/* 责任人分配（按 18 条在册记录顺序，可后续替换为多维表格负责人字段） */
+const LEAD_OWNERS = ['梁海永','梁海永','郭兴波','张宇','张宇','张宇','覃燕植','覃燕植','尹亮','刘宇辉','尹亮','郭兴波','覃燕植','汪鹏','汪鹏','汪鹏','汪鹏','梁海永'];
+
+const LEAD_MEMBERS = [
+  {n:'汪鹏',   r:'项目经理', t:9, cap:8, c:'#7B61FF'},
+  {n:'张宇',   r:'项目经理', t:8, cap:8, c:'#00B42A'},
+  {n:'覃燕植', r:'项目经理', t:8, cap:8, c:'#0FC6C2'},
+  {n:'梁海永', r:'项目经理', t:7, cap:8, c:'#FF7D00'},
+  {n:'郭兴波', r:'项目经理', t:5, cap:8, c:'#F53F3F'},
+  {n:'尹亮',   r:'项目经理', t:3, cap:8, c:'#722ED1'},
+  {n:'刘宇辉', r:'项目经理', t:2, cap:8, c:'#86909C'}
+];
+
+/* 本周待发布（版本口径） */
+const LEAD_RELEASES = [
+  {p:'T102',  v:'T102_OSW-807_pr 第三次量产重发', date:'2026-12-30', st:'待发布'},
+  {p:'ACE4P', v:'ACE4P_V1.0.6 上市首版',         date:'2026-12-31', st:'待发布'},
+  {p:'V221',  v:'V221_T0_0.9.2 试产版本',        date:'2027-01-03', st:'测试中'}
+];
+
+/* 管理层健康度口径：未列出的项目视为正常推进 */
+const LEAD_HEALTH = {
+  12:{h:'delay', d:5, why:'立项评审资料缺 BOM 与成本表，概念启动节点超期'},
+  16:{h:'delay', d:2, why:'PR1 物料齐套率 78%，屏厂交期偏紧'},
+  13:{h:'risk',  d:0, why:'T1 试产件 12-30 到厂，T0 与 ECHO3 共线排产'},
+  17:{h:'risk',  d:0, why:'共线试产优先级靠后，PR1 齐套率 82%'}
+};
+
+/* AI 效能（试点口径，接入工具后台后替换） */
+const LEAD_AI = {usage:78, tasks:46, hours:62, daily:[4,7,6,11,8,5,5]};
+
+const LEAD_WD = ['周日','周一','周二','周三','周四','周五','周六'];
+
+function pname(i){
+  const p = PROJECTS[i];
+  if (!p.mk || p.mk === p.n) return p.n;
+  const a = p.mk.replace(/[\s\-]/g, '').toUpperCase(), b = p.n.replace(/[\s\-]/g, '').toUpperCase();
+  if (a.indexOf(b) === 0) return p.mk;
+  return p.n + ' · ' + p.mk;
+}
+function leadOwner(i){ return LEAD_OWNERS[i] || '—'; }
+function leadHealth(i){ return LEAD_HEALTH[i] || {h:'ok'}; }
+
+function leadCounts(){
+  const c = {ok:0, risk:0, delay:0, run:0, uniq:0};
+  const seen = {};
+  PROJECTS.forEach(function(p, i){
+    const h = leadHealth(i).h;
+    c[h] += 1;
+    if (p.st.indexOf('在研') >= 0) c.run += 1;
+    if (!seen[p.mk]) { seen[p.mk] = 1; c.uniq += 1; }
+  });
+  return c;
+}
+
+function leadMs(){
+  const out = [], seen = {};
+  PROJECTS.forEach(function(p, i){
+    (p.d || []).forEach(function(v, k){
+      if (!v) return;
+      const dd = diffDays(TODAY, v);
+      if (dd < 0 || dd > 14) return;
+      const key = p.n + '|' + (p.mk || '') + '|' + k;
+      if (seen[key]) return;
+      seen[key] = 1;
+      seen['D' + p.n + '|' + v] = 1;
+      out.push({date:v, dd:dd, p:pname(i), mk:'', node:NODE_LABELS[k],
+        who:leadOwner(i), kind:'node'});
+    });
+  });
+  LEAD_RELEASES.forEach(function(r){
+    const dd = diffDays(TODAY, r.date);
+    if (dd < 0 || dd > 14) return;
+    if (seen['D' + r.p + '|' + r.date]) return;
+    let who = '—';
+    PROJECTS.forEach(function(p, i){ if (p.n === r.p && who === '—') who = leadOwner(i); });
+    out.push({date:r.date, dd:dd, p:r.p, mk:'', node:'版本发布', who:who, kind:'rel', note:r.v, st:r.st});
+  });
+  return out.sort(function(a, b){
+    return (ts(a.date) - ts(b.date)) || (a.kind === 'rel' ? -1 : 1);
+  });
+}
+
+function leadRisks(){
+  const rows = [];
+  Object.keys(LEAD_HEALTH).forEach(function(k){
+    const i = +k, h = LEAD_HEALTH[k];
+    const sev = h.h === 'delay' ? (h.d >= 5 ? '紧急' : '高') : '中';
+    rows.push({sev:sev, name:pname(i), own:leadOwner(i), why:h.why, d:h.d,
+      st:(h.h === 'delay' ? '待决策' : '跟进中'), h:h.h});
+  });
+  const order = {'紧急':0, '高':1, '中':2};
+  return rows.sort(function(a, b){ return (order[a.sev] - order[b.sev]) || (b.d - a.d); });
+}
+
+function teamView(){
+  const c = leadCounts();
+  const tot = PROJECTS.length;
+  const alertN = c.risk + c.delay;
+  const ship = LEAD_RELEASES.filter(function(r){
+    const d = diffDays(TODAY, r.date); return d >= 0 && d <= 7;
+  }).length;
+  const pct = function(n){ return Math.round(n / tot * 100); };
+
+  const stats = '<div class="stats stat2">' +
+    '<div class="stat"><div class="sic"><svg viewBox="0 0 24 24">' + ICONS.layers + '</svg></div>' +
+      '<div><div class="stat-lb">团队总项目数</div><div class="stat-nv">' + pad(tot) + '</div></div>' +
+      '<div class="stat-cap">在册记录 · 去重型号 ' + pad(c.uniq) + '</div></div>' +
+    '<div class="stat p"><div class="sic"><svg viewBox="0 0 24 24">' + ICONS.spark + '</svg></div>' +
+      '<div><div class="stat-lb">进行中项目</div><div class="stat-nv">' + pad(c.run) + '</div></div>' +
+      '<div class="stat-cap">在研 NP · 全部为投模及之前</div></div>' +
+    '<div class="stat r"><div class="sic"><svg viewBox="0 0 24 24">' + ICONS.alert + '</svg></div>' +
+      '<div><div class="stat-lb">风险 / 延期项目</div><div class="stat-nv">' + pad(alertN) + '</div></div>' +
+      '<div class="stat-cap">延期 ' + pad(c.delay) + ' · 有风险 ' + pad(c.risk) + '</div></div>' +
+    '<div class="stat g"><div class="sic"><svg viewBox="0 0 24 24">' + ICONS.check + '</svg></div>' +
+      '<div><div class="stat-lb">本周待发布</div><div class="stat-nv">' + pad(ship) + '</div></div>' +
+      '<div class="stat-cap">ACE4P 12.31 上市</div></div>' +
+  '</div>';
+
+  /* ① 项目状态分布 */
+  const delayIdx = [];
+  Object.keys(LEAD_HEALTH).forEach(function(k){ if (LEAD_HEALTH[k].h === 'delay') delayIdx.push(+k); });
+  const seg = '<div class="segbar">' +
+    '<i style="width:' + pct(c.ok) + '%;background:#3370FF"></i>' +
+    '<i style="width:' + pct(c.risk) + '%;background:#FF7D00"></i>' +
+    '<i style="width:' + pct(c.delay) + '%;background:#F53F3F"></i></div>';
+  const bars = [
+    ['正常推进', c.ok, '#3370FF'],
+    ['有风险', c.risk, '#FF7D00'],
+    ['已延期', c.delay, '#F53F3F']
+  ].map(function(x){
+    return '<div class="lb-row"><span class="lb-n"><i style="background:' + x[2] + '"></i>' + x[0] + '</span>' +
+      '<span class="lb-t"><i class="lb-f" style="width:' + Math.max(pct(x[1]), 2) + '%;background:' + x[2] + '"></i></span>' +
+      '<span class="lb-v"><b>' + x[1] + '</b> 个 · ' + pct(x[1]) + '%</span></div>';
+  }).join('');
+
+  const delayRows = delayIdx.sort(function(a, b){ return LEAD_HEALTH[b].d - LEAD_HEALTH[a].d; }).map(function(i){
+    const h = LEAD_HEALTH[i], p = PROJECTS[i];
+    return '<tr><td><b>' + pname(i) + '</b><div class="cell-sub">' + p.cls + ' · 当前节点 ' + (p.node || '') + '</div></td>' +
+      '<td>' + leadOwner(i) + '</td>' +
+      '<td><span class="tg red">+ ' + h.d + ' 天</span></td>' +
+      '<td class="cell-sub">' + esc(h.why) + '</td></tr>';
+  }).join('');
+
+  const modStatus = '<section class="card">' +
+    cardHead('项目状态分布', '团队 ' + tot + ' 条在册记录', '延期清单见下') +
+    seg + bars +
+    '<div class="tblwrap" style="margin-top:12px"><table class="tbl mini2">' +
+      '<thead><tr><th>延期项目</th><th>责任人</th><th>延期</th><th>原因</th></tr></thead>' +
+      '<tbody>' + delayRows + '</tbody></table></div>' +
+  '</section>';
+
+  /* ② 近期里程碑 */
+  const msList = leadMs();
+  const hotN = msList.filter(function(m){ return m.dd <= 3; }).length;
+  const modMs = '<section class="card">' +
+    cardHead('近期里程碑', '未来 2 周 · ' + msList.length + ' 个节点', hotN + ' 个 3 天内') +
+    msList.map(function(m){
+      const d = new Date(m.date + 'T00:00:00');
+      const due = m.dd === 0 ? '今天' : '剩 ' + m.dd + ' 天';
+      return '<div class="ms-row' + (m.dd <= 3 ? ' hot' : '') + '">' +
+        '<div class="ms-d"><b>' + mmdd(m.date) + '</b><small>' + LEAD_WD[d.getDay()] + '</small></div>' +
+        '<div><div class="ms-t"><span class="n">' + m.p + (m.mk ? ' · ' + m.mk : '') + '</span>' +
+          '<span class="tg ' + (m.kind === 'rel' ? 'purple' : 'blue') + '">' + m.node + '</span>' +
+          (m.dd <= 3 ? '<span class="tg orange">临近</span>' : '') + '</div>' +
+        '<div class="ms-s"><span>责任人 ' + m.who + '</span><span>' + (m.dd <= 3 ? '<em>' + due + '</em>' : due) + '</span>' +
+          (m.note ? '<span>' + m.note + '</span>' : '') + '</div></div></div>';
+    }).join('') +
+  '</section>';
+
+  /* ③ 团队负载 */
+  const ownerN = {};
+  LEAD_OWNERS.forEach(function(n){ ownerN[n] = (ownerN[n] || 0) + 1; });
+  const loadRows = LEAD_MEMBERS.map(function(m){
+    const pc = ownerN[m.n] || 0;
+    const ratio = m.t / m.cap;
+    const lv = ratio > 1 ? ['过载', 'red', '#F53F3F'] : (ratio >= 0.85 ? ['偏满', 'orange', '#FF7D00'] : (m.t <= 3 ? ['空闲', 'gray', '#86909C'] : ['正常', 'green', '#00B42A']));
+    return '<tr' + (ratio > 1 ? ' style="background:#FFF8F7"' : '') + '>' +
+      '<td><span class="mface" style="background:' + m.c + '">' + m.n.slice(0, 1) + '</span><b>' + m.n + '</b>' +
+        '<div class="cell-sub" style="margin-left:28px">' + m.r + '</div></td>' +
+      '<td>' + pc + '</td>' +
+      '<td>' + m.t + '</td>' +
+      '<td><span class="loadbar"><i style="width:' + Math.min(Math.round(ratio * 100), 100) + '%;background:' + lv[2] + '"></i></span>' +
+        '<div style="display:flex;align-items:center;gap:6px;margin-top:6px">' +
+          '<span class="cell-sub">' + m.t + ' / ' + m.cap + '</span><span class="tg ' + lv[1] + '">' + lv[0] + '</span></div></td></tr>';
+  }).join('');
+  const overN = LEAD_MEMBERS.filter(function(m){ return m.t > m.cap; }).length;
+  const modLoad = '<section class="card">' +
+    cardHead('团队负载分布', LEAD_MEMBERS.length + ' 位项目经理 · 承载力 8 项/人', overN + ' 人过载') +
+    '<div class="tblwrap"><table class="tbl mini">' +
+      '<thead><tr><th>项目经理</th><th>在管项目</th><th>待办节点</th><th>负载</th></tr></thead>' +
+      '<tbody>' + loadRows + '</tbody></table></div>' +
+  '</section>';
+
+  /* ④ 风险预警 */
+  const rk = leadRisks();
+  const modRisk = '<section class="card">' +
+    cardHead('风险预警看板', '按紧急程度排序 · ' + rk.length + ' 项', rk.filter(function(x){ return x.st === '待决策'; }).length + ' 项待决策') +
+    rk.map(function(r){
+      const tg = r.sev === '紧急' ? 'red' : (r.sev === '高' ? 'orange' : 'gray');
+      return '<div class="rk"><span class="tg ' + tg + '">' + r.sev + '</span>' +
+        '<div class="rk-t"><div class="rk-d">' + esc(r.why) + '</div>' +
+        '<div class="rk-m"><b>' + r.name + '</b><span>' + r.own + '</span>' +
+        (r.d > 0 ? '<span>超期 ' + r.d + ' 天</span>' : '<span>未超期</span>') +
+        '<span>' + r.st + '</span></div></div></div>';
+    }).join('') +
+  '</section>';
+
+  /* ⑤ 部门动态 */
+  const modFeed = '<section class="card">' +
+    cardHead('部门动态', '近 7 天 · 节点 / 版本 / 决策', '<a href="#/messages">全部</a>') +
+    '<div class="tl">' + ACTIVITIES.map(function(a){
+      return '<div class="tl-item' + (a.hot ? ' hot' : '') + '">' +
+        '<div class="tl-top"><span class="tm2">' + a.tm + '</span><span class="tg blue">' + a.type + '</span></div>' +
+        '<div class="tl-txt">' + a.txt + '</div></div>';
+    }).join('') +
+      '<div class="tl-item"><div class="tl-top"><span class="tm2">12-26 10:00</span><span class="tg purple">决策</span></div>' +
+      '<div class="tl-txt">V221 系列与 ECHO3 <b>共线试产</b>方案确认，T0 统一排在 01-03</div></div>' +
+    '</div></section>';
+
+  /* ⑥ AI 效能 */
+  const ai = LEAD_AI;
+  const C = 2 * Math.PI * 34;
+  const modAi = '<section class="card">' +
+    cardHead('AI 效能概览', '试点口径 · 3 个项目', '<span class="tg purple">试用中</span>') +
+    '<div class="ai-wrap">' +
+      '<svg class="donut" viewBox="0 0 80 80"><circle cx="40" cy="40" r="34" stroke="#EDF1F7"></circle>' +
+      '<circle cx="40" cy="40" r="34" stroke="#3370FF" stroke-linecap="round" stroke-dasharray="' + C.toFixed(1) + '" ' +
+      'stroke-dashoffset="' + (C * (1 - ai.usage / 100)).toFixed(1) + '"></circle></svg>' +
+      '<div><div class="ai-nv">' + ai.usage + '<small>%</small></div>' +
+        '<div class="ai-cap">团队 AI 工具使用率<br>7 位项目经理 · 5 人本周有使用</div></div>' +
+    '</div>' +
+    '<div class="ai-kpi"><div><b>' + ai.tasks + '</b><span>本周 AI 辅助完成任务</span></div>' +
+      '<div><b>' + ai.hours + ' h</b><span>节省工时估算</span></div></div>' +
+    '<div class="spark">' + ai.daily.map(function(v){
+      return '<i style="height:' + Math.round(v / 11 * 100) + '%"></i>';
+    }).join('') + '</div>' +
+    '<div class="cell-sub" style="margin-top:6px;text-align:center">近 7 天每日 AI 辅助任务数</div>' +
+  '</section>';
+
+  return '<div class="pstrip">' +
+      '<h2>团队概览</h2>' +
+      '<p>团队项目分布、里程碑、负载与风险一屏视图 · 数据截至 ' + TODAY + '</p>' +
+      '<span class="src">项目总监视图 · 只读</span></div>' +
+    stats +
+    '<div class="grid">' +
+      '<div class="col-7 stack">' + modStatus + modMs + modFeed + '</div>' +
+      '<div class="col-5 stack">' + modLoad + modRisk + modAi + '</div>' +
+    '</div>' +
+    footHTML('项目、节点、动态取自 18 条在册记录；成员均为项目经理，项目归属、待办数与 AI 效能为 mock，待接多维表格负责人字段');
+}
+
+const VIEWS = {
+  team:teamView,
+  workbench:workbenchView, messages:messagesView, todo:todoView, timesheet:timesheetView,
+  docs:docsView, projects:projectsView, npPlan:npPlanView, npStatus:npStatusView, ext:extView, ai:aiView
+};
+
+const state = {
+  showAll:false, pf:'all', q:'', view:'card', mf:'all', npF:'all', todo:{}, sel:0,
+  lastRoute:null, collapsed:localStorage.getItem('portal-nav') === '1',
+  aiFile:null, aiPick:[], aiMsgs:[aiWelcomeMsg()], aiTyping:false, draft:'', aiProj:0,
+  aiTab:'file', aiUrl:'', aiPaste:''
+};
+
+function buildNav(){
+  document.getElementById('nav').innerHTML = NAV.map(function(g){
+    return '<div class="nav-group"><div class="nav-label">' + g.g + '</div>' +
+      g.items.map(function(it){
+        return '<div class="nav-item" data-id="' + it.id + '" role="button" tabindex="0">' +
+          '<svg viewBox="0 0 24 24">' + ICONS[it.ic] + '</svg>' +
+          '<span class="lb">' + it.lb + '</span>' +
+          (it.bd ? '<span class="badge">' + it.bd + '</span>' : '') + '</div>';
+      }).join('') + '</div>';
+  }).join('');
+}
+
+function currentRoute(){
+  const id = location.hash.replace(/^#\/?/, '').split('?')[0];
+  return VIEWS[id] ? id : 'team';
+}
+
+function routeIcon(id){
+  let ic = 'grid';
+  NAV.forEach(function(g){ g.items.forEach(function(it){ if(it.id === id) ic = it.ic; }); });
+  return ic;
+}
+
+function render(){
+  const id = currentRoute();
+  document.querySelectorAll('.nav-item').forEach(function(el){
+    el.classList.toggle('active', el.dataset.id === id);
+  });
+  document.getElementById('pageTitle').textContent = TITLES[id][0];
+  const hi = document.getElementById('headIc');
+  if(hi) hi.innerHTML = '<svg viewBox="0 0 24 24">' + ICONS[routeIcon(id)] + '</svg>';
+  const prev = state.lastRoute;
+  state.lastRoute = id;
+  document.getElementById('view').innerHTML = VIEWS[id]();
+  if(prev !== id){ window.scrollTo({top:0, behavior:'auto'}); }
+  bindProjects();
+  if(id === 'ai'){
+    bindAi();
+    const cb = document.getElementById('chatB');
+    if(cb) cb.scrollTop = cb.scrollHeight;
+  }
+}
+
+function bindProjects(){
+  const inp = document.getElementById('projSearch');
+  if(inp && !inp.dataset.bound){
+    inp.dataset.bound = '1';
+    inp.addEventListener('input', function(){
+      state.q = inp.value;
+      const wrap = document.getElementById('plistWrap');
+      if(wrap){
+        const list = filterProjects();
+        wrap.innerHTML = state.view === 'list' ? projectTable(list) :
+          (list.length ? '<div class="pgrid">' + list.map(projectCard).join('') + '</div>' : emptyBlock('没有匹配的项目','换个关键词，或把状态切回「全部」。'));
+      } else { render(); }
+    });
+  }
+}
+
+function go(id){
+  if(location.hash === '#/' + id){ render(); }
+  else { location.hash = '#/' + id; }
+  closeDrawer();
+}
+
+function closeDrawer(){
+  document.getElementById('side').classList.remove('open');
+  document.getElementById('scrim').classList.remove('show');
+}
+
+document.addEventListener('click', function(e){
+  const nav = e.target.closest('.nav-item');
+  if(nav){ go(nav.dataset.id); return; }
+
+  if(e.target.closest('#modal') && !e.target.closest('.mpanel')){ closeModal(); return; }
+  if(e.target.closest('[data-close]')){ closeModal(); return; }
+
+  const openBtn = e.target.closest('[data-open]');
+  if(openBtn){ openProject(parseInt(openBtn.dataset.open, 10)); return; }
+
+  const selBtn = e.target.closest('[data-sel]');
+  if(selBtn){ state.sel = parseInt(selBtn.dataset.sel, 10); render(); return; }
+
+  const doneBtn = e.target.closest('[data-done]');
+  if(doneBtn){
+    const i = parseInt(doneBtn.dataset.done, 10);
+    state.todo[i] = !state.todo[i];
+    toast(state.todo[i] ? '已标记完成' : '已取消完成');
+    render(); return;
+  }
+
+  if(e.target.closest('[data-postpone]')){ toast('已顺延一天（演示，不写回）'); return; }
+  if(e.target.closest('[data-new]')){ toast('演示版：新增需接入写接口'); return; }
+
+  const dl = e.target.closest('[data-dl]');
+  if(dl){ aiDownload(parseInt(dl.dataset.dl, 10)); return; }
+
+  if(e.target.closest('[data-apply]')){ aiApply(); return; }
+
+  if(e.target.closest('[data-import-reset]')){ state.aiFile = null; state.aiPick = []; render(); return; }
+
+  if(e.target.closest('[data-sample]')){ aiSample(); return; }
+
+  const tab = e.target.closest('[data-aitab]');
+  if(tab){ state.aiTab = tab.dataset.aitab; render(); return; }
+  if(e.target.closest('[data-feishu-sample]')){ state.aiTab = 'feishu'; aiFeishuDoc(true); return; }
+  if(e.target.closest('[data-feishu]')){ aiFeishuDoc(false); return; }
+
+  const expBtn = e.target.closest('[data-export]');
+  if(expBtn){ aiExport(expBtn.dataset.export); return; }
+
+  const pick = e.target.closest('[data-pick]');
+  if(pick){
+    const i = parseInt(pick.dataset.pick, 10);
+    state.aiPick[i] = !state.aiPick[i];
+    render();
+    return;
+  }
+
+  if(e.target.closest('[data-send]')){ aiSend(); return; }
+
+  const qchip = e.target.closest('[data-qchip]');
+  if(qchip){ state.draft = qchip.dataset.qchip; aiSend(); return; }
+
+  if(e.target.closest('[data-clear-chat]')){ state.aiMsgs = [aiWelcomeMsg()]; state.aiTyping = false; render(); return; }
+
+  const vw = e.target.closest('[data-view]');
+  if(vw){ state.view = vw.dataset.view; render(); return; }
+
+  const chipBtn = e.target.closest('[data-chip]');
+  if(chipBtn){ state.pf = chipBtn.dataset.chip; render(); return; }
+
+  const npf = e.target.closest('[data-npf]');
+  if(npf){ state.npF = npf.dataset.npf; render(); return; }
+
+  const mf = e.target.closest('[data-msg]');
+  if(mf){ state.mf = mf.dataset.msg; render(); return; }
+
+  const more = e.target.closest('[data-more]');
+  if(more){ state.showAll = !state.showAll; render(); return; }
+
+  const goBtn = e.target.closest('[data-go]');
+  if(goBtn){ go(goBtn.dataset.go); return; }
+
+  if(e.target.closest('#bellBtn')){ go('messages'); return; }
+  if(e.target.closest('#refreshBtn')){ toast('已刷新（快照数据）'); return; }
+
+  if(e.target.closest('#collapseBtn')){
+    const side = document.getElementById('side');
+    if(window.innerWidth <= 900){ closeDrawer(); return; }
+    side.classList.toggle('collapsed');
+    localStorage.setItem('portal-nav', side.classList.contains('collapsed') ? '1' : '0');
+    return;
+  }
+  if(e.target.closest('#menuBtn')){
+    document.getElementById('side').classList.add('open');
+    document.getElementById('scrim').classList.add('show');
+    return;
+  }
+  if(e.target.closest('#scrim')){ closeDrawer(); return; }
+});
+
+document.addEventListener('change', function(e){
+  if(e.target && e.target.id === 'aiProj') state.aiProj = +e.target.value || 0;
+});
+
+document.addEventListener('input', function(e){
+  if(!e.target) return;
+  if(e.target.id === 'aiUrl') state.aiUrl = e.target.value;
+  else if(e.target.id === 'aiPaste') state.aiPaste = e.target.value;
+});
+
+document.addEventListener('keydown', function(e){
+  if(e.key === 'Escape'){ closeModal(); closeDrawer(); }
+  if(e.key === 'Enter'){
+    const nav = e.target.closest('.nav-item');
+    if(nav){ go(nav.dataset.id); }
+  }
+});
+
+window.addEventListener('hashchange', render);
+
+function tick(){
+  const d = new Date();
+  const iso = d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate());
+  document.getElementById('dateTxt').textContent = iso + ' ' + WEEK_CN[d.getDay()];
+  document.getElementById('weekTxt').textContent = 'W' + isoWeek(iso);
+  document.getElementById('timeTxt').textContent = pad(d.getHours()) + ':' + pad(d.getMinutes()) + ':' + pad(d.getSeconds());
+}
+
+buildNav();
+if(state.collapsed && window.innerWidth > 900){ document.getElementById('side').classList.add('collapsed'); }
+tick();
+setInterval(tick, 1000);
+render();
+</script>
+</body>
+</html>
